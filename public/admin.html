@@ -36,7 +36,7 @@ th{color:var(--mut);font-weight:600}.code{font-family:ui-monospace,monospace;col
   <div class="made" id="made"></div>
 </div>
 
-<div class="card"><b>📋 التراخيص</b> <button class="ghost" style="float:left" onclick="load()">تحديث</button>
+<div class="card"><b>📋 التراخيص</b> <button class="ghost" style="float:left" onclick="refresh(this)">تحديث</button>
 <table><thead><tr><th>الكود</th><th>العميل</th><th>النوع</th><th>الأجهزة</th><th>الحالة</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 
 <script>
@@ -56,12 +56,14 @@ async function create(){
   m.innerHTML='✅ اتعمل الترخيص. ابعت الكود ده للعميل:<br><b class="code" style="font-size:17px">'+r.code+'</b>';load();
 }
 async function revoke(code,to){await fetch('/admin/'+(to?'revoke':'unrevoke'),{method:'POST',headers:H(),body:JSON.stringify({code})});load();}
+async function del(code){if(!confirm('متأكد تمسح الترخيص ده نهائياً؟'))return;await fetch('/admin/delete',{method:'POST',headers:H(),body:JSON.stringify({code})});load();}
+async function refresh(btn){const o=btn.textContent;btn.disabled=true;btn.textContent='…';await load();btn.textContent='تم ✓';setTimeout(()=>{btn.textContent=o;btn.disabled=false;},900);}
 async function load(){
   const r=await (await fetch('/admin/list',{headers:H()})).json();
   document.getElementById('rows').innerHTML=(r.licenses||[]).map(l=>
     '<tr><td class="code">'+l.code+'</td><td>'+l.name+'</td><td>'+(l.type==='trial'?('تجربة '+l.days+'ي'):'كامل')+'</td><td>'+l.devices+'/'+l.maxDevices+'</td>'
     +'<td>'+(l.revoked?'<span class="pill no">ملغي</span>':'<span class="pill ok">فعّال</span>')+'</td>'
-    +'<td>'+(l.revoked?'<button class="ghost" onclick="revoke(\''+l.code+'\',0)">تفعيل</button>':'<button class="danger" onclick="revoke(\''+l.code+'\',1)">إلغاء 🔴</button>')+'</td></tr>'
+    +'<td>'+(l.revoked?'<button class="ghost" onclick="revoke(\''+l.code+'\',0)">تفعيل</button>':'<button class="danger" onclick="revoke(\''+l.code+'\',1)">إلغاء 🔴</button>')+' <button class="ghost" onclick="del(\''+l.code+'\')">مسح 🗑</button></td></tr>'
   ).join('')||'<tr><td colspan=6 style="color:var(--mut)">مفيش تراخيص لسه</td></tr>';
 }
 if(PASS){document.getElementById('gate').style.display='none';load();}

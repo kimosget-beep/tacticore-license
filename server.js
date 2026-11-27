@@ -36,7 +36,7 @@ const b64u=b=>Buffer.from(b).toString('base64').replace(/=/g,'').replace(/\+/g,'
 function sign(obj){const p=b64u(JSON.stringify(obj));const s=crypto.createSign('SHA256').update(p).sign({key:privKey,dsaEncoding:'ieee-p1363'});return p+'.'+b64u(s);}
 function body(req){return new Promise(r=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>{try{r(JSON.parse(d||'{}'))}catch(_){r({})}});});}
 function json(res,code,obj){res.writeHead(code,{'content-type':'application/json','access-control-allow-origin':'*','access-control-allow-headers':'content-type,x-admin-pass','access-control-allow-methods':'GET,POST,OPTIONS'});res.end(JSON.stringify(obj));}
-function page(res,file){try{res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(fs.readFileSync(path.join(__dirname,'public',file),'utf8'));}catch(e){json(res,404,{err:'not found'});}}
+function page(res,file){try{res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(fs.readFileSync(path.join(__dirname,'public',file),'utf8'));}catch(e){json(res,404,{err:'not found'});}}
 
 const srv=http.createServer(async(req,res)=>{
   const u=url.parse(req.url,true);
@@ -72,6 +72,7 @@ const srv=http.createServer(async(req,res)=>{
     }
     if(u.pathname==='/admin/revoke'&&req.method==='POST'){const {code}=await body(req);if(DB[code]){DB[code].revoked=true;save();}return json(res,200,{ok:!!DB[code]});}
     if(u.pathname==='/admin/unrevoke'&&req.method==='POST'){const {code}=await body(req);if(DB[code]){DB[code].revoked=false;save();}return json(res,200,{ok:!!DB[code]});}
+    if(u.pathname==='/admin/delete'&&req.method==='POST'){const {code}=await body(req);const had=!!DB[code];delete DB[code];save();return json(res,200,{ok:had});}
     if(u.pathname==='/admin/list')return json(res,200,{licenses:Object.entries(DB).map(([code,L])=>({code,name:L.name,type:L.type,days:L.days,maxDevices:L.maxDevices,revoked:L.revoked,devices:(L.devices||[]).length}))});
     return json(res,404,{err:'not found'});
   }

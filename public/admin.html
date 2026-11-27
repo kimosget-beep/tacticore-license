@@ -49,7 +49,8 @@ async function enter(){
   sessionStorage.setItem('tc_admin',PASS);document.getElementById('gate').style.display='none';load();
 }
 async function create(){
-  const b={name:name.value,maxDevices:+dev.value,days:+days.value,type:type.value};
+  const g=id=>document.getElementById(id);
+  const b={name:g('name').value,maxDevices:+g('dev').value,days:+g('days').value,type:g('type').value};
   const r=await (await fetch('/admin/create',{method:'POST',headers:H(),body:JSON.stringify(b)})).json();
   const m=document.getElementById('made');m.style.display='block';
   m.innerHTML='✅ اتعمل الترخيص. ابعت الكود ده للعميل:<br><b class="code" style="font-size:17px">'+r.code+'</b>';load();

@@ -1,0 +1,67 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TACTICORE — لوحة التحكم</title>
+<style>
+:root{--bg:#0b0f14;--card:#141b24;--line:#223040;--acc:#2fbf71;--red:#e5484d;--txt:#e6edf3;--mut:#8aa0b4}
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,'Segoe UI',Tahoma;background:var(--bg);color:var(--txt);padding:18px}
+h1{font-size:20px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 18px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;max-width:880px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
+input,select{width:100%;padding:9px 11px;background:#0e141b;border:1px solid var(--line);color:var(--txt);border-radius:8px;font:inherit}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+button{padding:9px 16px;border:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.primary{background:var(--acc);color:#04210f}.danger{background:var(--red);color:#fff}.ghost{background:#223040;color:var(--txt)}
+table{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}th,td{text-align:right;padding:9px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600}.code{font-family:ui-monospace,monospace;color:#8ff0b5}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px}.ok{background:#12351f;color:#5fe3a1}.no{background:#3a1416;color:#ff8a8d}
+.made{margin-top:10px;padding:10px;background:#0e141b;border:1px dashed var(--acc);border-radius:8px;display:none}
+#gate{position:fixed;inset:0;background:#070b10f2;display:flex;align-items:center;justify-content:center;z-index:9}
+.gatebox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(92vw,360px);text-align:center}
+</style></head><body>
+
+<div id="gate"><div class="gatebox"><h3>🔐 دخول الإدارة</h3><p class="sub">اكتب باسورد الإدارة</p>
+<input id="pass" type="password" placeholder="باسورد الإدارة" onkeydown="if(event.key==='Enter')enter()">
+<button class="primary" style="margin-top:12px;width:100%" onclick="enter()">دخول</button>
+<div id="gerr" style="color:#ff8a8d;font-size:13px;margin-top:8px"></div></div></div>
+
+<h1>🛡️ TACTICORE — لوحة تحكم التراخيص</h1>
+<p class="sub">العميل يحوّلك InstaPay → تعمل الترخيص هنا بإيدك → تقدر تلغيه أي وقت.</p>
+
+<div class="card">
+  <b>➕ إصدار ترخيص جديد</b>
+  <div class="row"><div><label>اسم العميل</label><input id="name" placeholder="مثلاً: نادي النصر"></div>
+  <div><label>عدد الأجهزة</label><input id="dev" type="number" value="1" min="1"></div></div>
+  <div class="row"><div><label>النوع</label><select id="type"><option value="full">كامل (مدفوع)</option><option value="trial">تجربة</option></select></div>
+  <div><label>مدة التجربة (أيام)</label><input id="days" type="number" value="2" min="0"></div></div>
+  <div style="margin-top:12px"><button class="primary" onclick="create()">اعمل الترخيص</button></div>
+  <div class="made" id="made"></div>
+</div>
+
+<div class="card"><b>📋 التراخيص</b> <button class="ghost" style="float:left" onclick="load()">تحديث</button>
+<table><thead><tr><th>الكود</th><th>العميل</th><th>النوع</th><th>الأجهزة</th><th>الحالة</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+
+<script>
+let PASS=sessionStorage.getItem('tc_admin')||'';
+const H=()=>({'content-type':'application/json','x-admin-pass':PASS});
+async function enter(){
+  PASS=document.getElementById('pass').value;
+  const r=await fetch('/admin/list',{headers:H()});
+  if(r.status===401){document.getElementById('gerr').textContent='باسورد غلط';return;}
+  sessionStorage.setItem('tc_admin',PASS);document.getElementById('gate').style.display='none';load();
+}
+async function create(){
+  const b={name:name.value,maxDevices:+dev.value,days:+days.value,type:type.value};
+  const r=await (await fetch('/admin/create',{method:'POST',headers:H(),body:JSON.stringify(b)})).json();
+  const m=document.getElementById('made');m.style.display='block';
+  m.innerHTML='✅ اتعمل الترخيص. ابعت الكود ده للعميل:<br><b class="code" style="font-size:17px">'+r.code+'</b>';load();
+}
+async function revoke(code,to){await fetch('/admin/'+(to?'revoke':'unrevoke'),{method:'POST',headers:H(),body:JSON.stringify({code})});load();}
+async function load(){
+  const r=await (await fetch('/admin/list',{headers:H()})).json();
+  document.getElementById('rows').innerHTML=(r.licenses||[]).map(l=>
+    '<tr><td class="code">'+l.code+'</td><td>'+l.name+'</td><td>'+(l.type==='trial'?('تجربة '+l.days+'ي'):'كامل')+'</td><td>'+l.devices+'/'+l.maxDevices+'</td>'
+    +'<td>'+(l.revoked?'<span class="pill no">ملغي</span>':'<span class="pill ok">فعّال</span>')+'</td>'
+    +'<td>'+(l.revoked?'<button class="ghost" onclick="revoke(\''+l.code+'\',0)">تفعيل</button>':'<button class="danger" onclick="revoke(\''+l.code+'\',1)">إلغاء 🔴</button>')+'</td></tr>'
+  ).join('')||'<tr><td colspan=6 style="color:var(--mut)">مفيش تراخيص لسه</td></tr>';
+}
+if(PASS){document.getElementById('gate').style.display='none';load();}
+</script></body></html>

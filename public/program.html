@@ -1,0 +1,45 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TACTICORE — تجربة التفعيل</title>
+<style>
+:root{--bg:#0b0f14;--card:#141b24;--line:#223040;--acc:#2fbf71;--red:#e5484d;--txt:#e6edf3;--mut:#8aa0b4}
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,'Segoe UI',Tahoma;background:var(--bg);color:var(--txt)}
+#app{height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}#app h2{font-size:30px}
+.pitch{width:min(92vw,560px);height:270px;border-radius:14px;background:linear-gradient(90deg,#1b7a3e,#1b7a3e 10%,#1f8a46 10%,#1f8a46 20%,#1b7a3e 20%);border:3px solid #2fbf71;position:relative}
+.ball{position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:48%;left:48%}
+.gate{position:fixed;inset:0;background:#070b10e6;display:flex;align-items:center;justify-content:center;z-index:10}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(92vw,420px);text-align:center}
+input{width:100%;padding:11px;background:#0e141b;border:1px solid var(--line);color:var(--txt);border-radius:9px;font:inherit;text-align:center}
+button{margin-top:12px;width:100%;padding:11px;border:0;border-radius:9px;background:var(--acc);color:#04210f;font:inherit;font-weight:700;cursor:pointer}
+.msg{margin-top:10px;font-size:13px;min-height:18px}.err{color:#ff8a8d}.ok{color:#5fe3a1}
+#status{position:fixed;bottom:0;left:0;right:0;padding:8px 14px;font-size:12.5px;font-family:ui-monospace,monospace;background:#0e141b;border-top:1px solid var(--line);color:var(--mut)}
+.lockbig{font-size:46px}
+</style></head><body>
+<div id="app"><h2>⚽ TACTICORE</h2><div class="pitch"><div class="ball"></div></div><div style="color:var(--mut)">البرنامج شغّال — الترخيص مفعّل ✅</div></div>
+<div class="gate" id="gate"><div class="box" id="gatebox"></div></div>
+<div id="status">—</div>
+<script>
+const API='';const GRACE_DAYS=3;let PUB=null,pubKey=null;
+const b2b=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0));};
+const S=t=>document.getElementById('status').textContent=t;
+function hwid(){let h=localStorage.getItem('tc_hw');if(!h){h='HW-'+Math.random().toString(36).slice(2,10).toUpperCase();localStorage.setItem('tc_hw',h);}return h;}
+async function getKey(){PUB=(await (await fetch(API+'/pubkey')).json()).pub;pubKey=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);}
+async function verify(t){try{const[p,s]=t.split('.');const ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pubKey,b2b(s),new TextEncoder().encode(p));if(!ok)return null;return JSON.parse(new TextDecoder().decode(b2b(p)));}catch(e){return null;}}
+const gate=h=>{document.getElementById('gate').style.display='flex';document.getElementById('gatebox').innerHTML=h;};
+const hide=()=>document.getElementById('gate').style.display='none';
+function ask(m){gate('<div class="lockbig">🔒</div><h3>تفعيل البرنامج</h3><p style="color:#8aa0b4">اكتب كود الترخيص</p><input id="code" placeholder="TC-XXXX-XXXX-XXXX-XXXX" value="'+(localStorage.getItem("tc_code")||"")+'"><button onclick="act()">تفعيل</button><div class="msg '+(m?"err":"")+'" id="m">'+(m||"")+'</div>');}
+function revoked(r){gate('<div class="lockbig">⛔</div><h3 style="color:#ff8a8d">البرنامج متوقّف</h3><p style="color:#8aa0b4">'+(r||"الترخيص ملغي")+'</p><button onclick="boot()">إعادة المحاولة</button>');}
+async function act(){const code=document.getElementById('code').value.trim();const m=document.getElementById('m');m.textContent='جارٍ التفعيل…';
+ try{const r=await (await fetch(API+'/activate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,hwid:hwid()})})).json();
+ if(!r.ok){m.className='msg err';m.textContent='❌ '+r.reason;return;}
+ const p=await verify(r.token);if(!p||p.hwid!==hwid()){m.className='msg err';m.textContent='❌ توكن غير صالح';return;}
+ localStorage.setItem('tc_code',code);localStorage.setItem('tc_token',r.token);hide();run(p);beat();}catch(e){m.className='msg err';m.textContent='❌ تعذّر الوصول للسيرفر';}}
+function run(p){hide();S('✅ مفعّل — '+p.name+' | '+(p.type==='trial'?'تجربة':'كامل')+' | '+hwid()+' | تحقق حتى '+new Date(p.exp).toLocaleString('ar-EG'));}
+async function beat(){const code=localStorage.getItem('tc_code');if(!code)return;
+ try{const r=await (await fetch(API+'/check',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,hwid:hwid()})})).json();
+ if(r.revoked){revoked(r.reason);return;}if(!r.valid){revoked(r.reason);return;}}
+ catch(e){const t=localStorage.getItem('tc_token');const p=t?await verify(t):null;if(p&&Date.now()<p.exp+GRACE_DAYS*86400000){S('📡 غير متصل — فترة السماح شغّالة');}else{revoked('انتهت فترة السماح — لازم تفعيل أونلاين');return;}}
+ setTimeout(beat,5000);}
+async function boot(){await getKey();const t=localStorage.getItem('tc_token');const p=t?await verify(t):null;
+ if(p&&p.hwid===hwid()){run(p);beat();}else{ask('');S('🔒 غير مفعّل — محتاج كود');}}
+boot();
+</script></body></html>

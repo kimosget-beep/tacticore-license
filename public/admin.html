@@ -1,21 +1,30 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TACTICORE — لوحة التحكم</title>
 <style>
-:root{--bg:#0b0f14;--card:#141b24;--line:#223040;--acc:#2fbf71;--red:#e5484d;--txt:#e6edf3;--mut:#8aa0b4}
+:root{--bg:#0b0f14;--card:#141b24;--line:#223040;--acc:#2fbf71;--red:#e5484d;--txt:#e6edf3;--mut:#8aa0b4;--lime:#B8F000}
 *{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,'Segoe UI',Tahoma;background:var(--bg);color:var(--txt);padding:18px}
 h1{font-size:20px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 18px;font-size:13px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;max-width:880px}
-label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;max-width:980px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 input,select{width:100%;padding:9px 11px;background:#0e141b;border:1px solid var(--line);color:var(--txt);border-radius:8px;font:inherit}
-.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:150px}
 button{padding:9px 16px;border:0;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
 .primary{background:var(--acc);color:#04210f}.danger{background:var(--red);color:#fff}.ghost{background:#223040;color:var(--txt)}
-table{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}th,td{text-align:right;padding:9px;border-bottom:1px solid var(--line)}
+.pkgs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:6px}@media(max-width:620px){.pkgs{grid-template-columns:repeat(2,1fr)}}
+.pkg{background:#0e141b;border:1px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center;cursor:pointer;font-weight:700}
+.pkg small{display:block;font-weight:400;color:var(--mut);font-size:11px;margin-top:2px}
+.pkg.on{background:var(--lime);color:#0A0F00;border-color:var(--lime)}.pkg.on small{color:#0A0F00}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}@media(max-width:620px){.feats{grid-template-columns:1fr 1fr}}
+.feats label{display:flex;align-items:center;gap:7px;background:#0e141b;border:1px solid var(--line);border-radius:8px;padding:8px 9px;color:var(--txt);font-size:12.5px;cursor:pointer;margin:0}
+.feats input{width:auto;accent-color:var(--lime)}
+table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}th,td{text-align:right;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--mut);font-weight:600}.code{font-family:ui-monospace,monospace;color:#8ff0b5}
-.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px}.ok{background:#12351f;color:#5fe3a1}.no{background:#3a1416;color:#ff8a8d}
-.made{margin-top:10px;padding:10px;background:#0e141b;border:1px dashed var(--acc);border-radius:8px;display:none}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px}.ok{background:#12351f;color:#5fe3a1}.no{background:#3a1416;color:#ff8a8d}.dev{background:#1b2740;color:#9cc2ff}
+.made{margin-top:12px;padding:12px;background:#0e141b;border:1px dashed var(--acc);border-radius:8px;display:none}
 #gate{position:fixed;inset:0;background:#070b10f2;display:flex;align-items:center;justify-content:center;z-index:9}
 .gatebox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(92vw,360px);text-align:center}
+td button{padding:4px 9px;font-size:12px;margin:1px}
+.ftag{font-size:11px;color:var(--mut)}
 </style></head><body>
 
 <div id="gate"><div class="gatebox"><h3>🔐 دخول الإدارة</h3><p class="sub">اكتب باسورد الإدارة</p>
@@ -24,47 +33,93 @@ th{color:var(--mut);font-weight:600}.code{font-family:ui-monospace,monospace;col
 <div id="gerr" style="color:#ff8a8d;font-size:13px;margin-top:8px"></div></div></div>
 
 <h1>🛡️ TACTICORE — لوحة تحكم التراخيص</h1>
-<p class="sub">العميل يحوّلك InstaPay → تعمل الترخيص هنا بإيدك → تقدر تلغيه أي وقت.</p>
+<p class="sub">العميل يحوّلك InstaPay → تعمل الكود هنا → تبعتهوله → يتفعّل أونلاين على جهازه. تقدر تلغيه أو تفكّ جهازه أي وقت.</p>
 
 <div class="card">
-  <b>➕ إصدار ترخيص جديد</b>
-  <div class="row"><div><label>اسم العميل</label><input id="name" placeholder="مثلاً: نادي النصر"></div>
-  <div><label>عدد الأجهزة</label><input id="dev" type="number" value="1" min="1"></div></div>
-  <div class="row"><div><label>النوع</label><select id="type"><option value="full">كامل (مدفوع)</option><option value="trial">تجربة</option></select></div>
-  <div><label>مدة التجربة (أيام)</label><input id="days" type="number" value="2" min="0"></div></div>
-  <div style="margin-top:12px"><button class="primary" onclick="create()">اعمل الترخيص</button></div>
+  <b>➕ إصدار كود جديد</b>
+  <label>الباقة</label>
+  <div class="pkgs" id="pkgs"></div>
+  <div class="row">
+    <div><label>اسم العميل</label><input id="name" placeholder="مثلاً: نادي النصر"></div>
+    <div><label>اسم الباقة (يظهر للعميل)</label><input id="pkgName" placeholder="Advanced"></div>
+  </div>
+  <div class="row">
+    <div><label>المدة (أيام)</label><input id="days" type="number" value="180" min="1"></div>
+    <div style="flex:0 0 auto;display:flex;align-items:flex-end"><label style="display:flex;align-items:center;gap:8px;color:var(--txt);margin:0"><input id="life" type="checkbox" style="width:auto;accent-color:var(--lime)"> مدى الحياة</label></div>
+  </div>
+  <label>المميزات المفتوحة</label>
+  <div class="feats" id="feats"></div>
+  <div style="margin-top:14px"><button class="primary" onclick="create()">اعمل الكود</button></div>
   <div class="made" id="made"></div>
 </div>
 
-<div class="card"><b>📋 التراخيص</b> <button class="ghost" style="float:left" onclick="refresh(this)">تحديث</button>
-<table><thead><tr><th>الكود</th><th>العميل</th><th>النوع</th><th>الأجهزة</th><th>الحالة</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="card"><b>📋 الأكواد</b> <button class="ghost" style="float:left" onclick="refresh(this)">تحديث</button>
+<table><thead><tr><th>الكود</th><th>العميل</th><th>الباقة</th><th>المميزات</th><th>الجهاز</th><th>الحالة</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 
 <script>
 let PASS=sessionStorage.getItem('tc_admin')||'';
+let PKG={},FEAT={},FNAMES={lib:'المكتبة',top:'المنظر العلوي',b3d:'3D',data:'الداتا',live:'مباشر',output:'بث'};
+let selPkg='advanced',lastCode='',lastPkgName='';
 const H=()=>({'content-type':'application/json','x-admin-pass':PASS});
+const g=id=>document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 async function enter(){
-  PASS=document.getElementById('pass').value;
+  PASS=g('pass').value;
   const r=await fetch('/admin/list',{headers:H()});
-  if(r.status===401){document.getElementById('gerr').textContent='باسورد غلط';return;}
-  sessionStorage.setItem('tc_admin',PASS);document.getElementById('gate').style.display='none';load();
+  if(r.status===401){g('gerr').textContent='باسورد غلط';return;}
+  sessionStorage.setItem('tc_admin',PASS);g('gate').style.display='none';await boot();
 }
+async function boot(){
+  const p=await (await fetch('/admin/packages',{headers:H()})).json();
+  PKG=p.packages;FEAT=p.feat;
+  renderPkgs();renderFeats();selectPkg('advanced');load();
+}
+function renderPkgs(){
+  g('pkgs').innerHTML=Object.entries(PKG).map(([k,v])=>'<div class="pkg" data-pk="'+k+'">'+esc(v.name)+'<small>'+(v.pkg===9?'تحدده':(v.days+' يوم'))+'</small></div>').join('');
+}
+function renderFeats(){
+  g('feats').innerHTML=Object.keys(FEAT).map(k=>'<label><input type="checkbox" data-f="'+k+'"> '+(FNAMES[k]||k)+'</label>').join('');
+}
+function selectPkg(k){
+  selPkg=k;const v=PKG[k];if(!v)return;
+  document.querySelectorAll('.pkg').forEach(e=>e.classList.toggle('on',e.dataset.pk===k));
+  if(k!=='custom'){g('days').value=v.days;g('life').checked=false;}
+  g('pkgName').value=v.name;
+  const f=v.f6|0;document.querySelectorAll('[data-f]').forEach(cb=>cb.checked=!!(f&FEAT[cb.dataset.f]));
+}
+function curF6(){let f=0;document.querySelectorAll('[data-f]').forEach(cb=>{if(cb.checked)f|=FEAT[cb.dataset.f];});return f;}
 async function create(){
-  const g=id=>document.getElementById(id);
-  const b={name:g('name').value,maxDevices:+g('dev').value,days:+g('days').value,type:g('type').value};
+  const b={name:g('name').value||'عميل',package:selPkg,pkgName:g('pkgName').value,days:+g('days').value,life:g('life').checked,f6:curF6()};
   const r=await (await fetch('/admin/create',{method:'POST',headers:H(),body:JSON.stringify(b)})).json();
-  const m=document.getElementById('made');m.style.display='block';
-  m.innerHTML='✅ اتعمل الترخيص. ابعت الكود ده للعميل:<br><b class="code" style="font-size:17px">'+r.code+'</b>';load();
+  lastCode=r.code;lastPkgName=b.pkgName||'';
+  const m=g('made');m.style.display='block';
+  m.innerHTML='✅ اتعمل الكود. ابعته للعميل:<br><b class="code" style="font-size:18px">'+esc(r.code)+'</b><br>'
+    +'<button class="ghost" style="margin-top:8px" data-cp="code">نسخ الكود</button> '
+    +'<button class="ghost" style="margin-top:8px" data-cp="wa">نسخ رسالة واتساب</button>';
+  load();
 }
-async function revoke(code,to){await fetch('/admin/'+(to?'revoke':'unrevoke'),{method:'POST',headers:H(),body:JSON.stringify({code})});load();}
-async function del(code){if(!confirm('متأكد تمسح الترخيص ده نهائياً؟'))return;await fetch('/admin/delete',{method:'POST',headers:H(),body:JSON.stringify({code})});load();}
+function fbits(f6){return Object.keys(FEAT).filter(k=>f6&FEAT[k]).map(k=>FNAMES[k]).join('، ')||'—';}
+async function act(path,code){await fetch('/admin/'+path,{method:'POST',headers:H(),body:JSON.stringify({code})});load();}
 async function refresh(btn){const o=btn.textContent;btn.disabled=true;btn.textContent='…';await load();btn.textContent='تم ✓';setTimeout(()=>{btn.textContent=o;btn.disabled=false;},900);}
 async function load(){
   const r=await (await fetch('/admin/list',{headers:H()})).json();
-  document.getElementById('rows').innerHTML=(r.licenses||[]).map(l=>
-    '<tr><td class="code">'+l.code+'</td><td>'+l.name+'</td><td>'+(l.type==='trial'?('تجربة '+l.days+'ي'):'كامل')+'</td><td>'+l.devices+'/'+l.maxDevices+'</td>'
-    +'<td>'+(l.revoked?'<span class="pill no">ملغي</span>':'<span class="pill ok">فعّال</span>')+'</td>'
-    +'<td>'+(l.revoked?'<button class="ghost" onclick="revoke(\''+l.code+'\',0)">تفعيل</button>':'<button class="danger" onclick="revoke(\''+l.code+'\',1)">إلغاء 🔴</button>')+' <button class="ghost" onclick="del(\''+l.code+'\')">مسح 🗑</button></td></tr>'
-  ).join('')||'<tr><td colspan=6 style="color:var(--mut)">مفيش تراخيص لسه</td></tr>';
+  g('rows').innerHTML=(r.licenses||[]).map(l=>{
+    const dev=l.device?('<span class="pill dev mono">'+esc(l.device)+'</span>'):'<span class="ftag">لسه متفعّلش</span>';
+    const st=l.revoked?'<span class="pill no">ملغي</span>':'<span class="pill ok">فعّال</span>';
+    const actions=(l.revoked
+        ?'<button class="ghost" data-do="unrevoke" data-code="'+l.code+'">تفعيل</button>'
+        :'<button class="danger" data-do="revoke" data-code="'+l.code+'">إلغاء 🔴</button>')
+      +(l.device?' <button class="ghost" data-do="resetdevice" data-code="'+l.code+'">فكّ الجهاز</button>':'')
+      +' <button class="ghost" data-do="delete" data-code="'+l.code+'">مسح 🗑</button>';
+    return '<tr><td class="code">'+esc(l.code)+'</td><td>'+esc(l.name)+'</td><td>'+esc(l.pkgName||l.package)+(l.life?' · مدى الحياة':' · '+l.days+'ي')+'</td>'
+      +'<td class="ftag">'+esc(fbits(l.f6))+'</td><td>'+dev+'</td><td>'+st+'</td><td>'+actions+'</td></tr>';
+  }).join('')||'<tr><td colspan=7 style="color:var(--mut)">مفيش أكواد لسه</td></tr>';
 }
-if(PASS){document.getElementById('gate').style.display='none';load();}
+// event delegation
+document.addEventListener('click',async e=>{
+  const pk=e.target.closest('[data-pk]'); if(pk){selectPkg(pk.dataset.pk);return;}
+  const cp=e.target.closest('[data-cp]'); if(cp){const txt=cp.dataset.cp==='code'?lastCode:('كود تفعيل TACTICORE\nالباقة: '+lastPkgName+'\nافتح البرنامج ودوس «تفعيل» والصق الكود:\n\n'+lastCode);try{await navigator.clipboard.writeText(txt);cp.textContent='اتنسخ ✓';}catch(x){}return;}
+  const row=e.target.closest('[data-do]'); if(row){const d=row.dataset.do,code=row.dataset.code;if(d==='delete'&&!confirm('متأكد تمسح الكود ده نهائياً؟'))return;await act(d,code);return;}
+});
+if(PASS){g('gate').style.display='none';boot();}
 </script></body></html>

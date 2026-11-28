@@ -1,0 +1,41 @@
+// ============================================================
+//  TACTICORE — إعدادات الموقع (عدّل القيم هنا فقط)
+// ============================================================
+window.TC = {
+  // --- Supabase (قاعدة البيانات ورفع الإيصالات) ---
+  // سيبهم فاضيين = الموقع يشتغل "وضع تجربة" والطلبات تتحفظ في المتصفح بس
+  SUPABASE_URL: 'https://utoobwnfbnvkbbyujtqg.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_YNAx5SBrcFwrGuE4T7-iLQ_-Flche7A',
+
+  // --- التواصل والدفع ---
+  WHATSAPP: '201514149777',            // بصيغة دولية من غير +
+  WHATSAPP_DISPLAY: '01514149777',
+  VODAFONE_CASH: '01005804512',        // بيظهر للعميل بعد ما يسجّل طلبه
+  INSTAPAY_HANDLE: 'kimocib@instapay',
+  INSTAPAY_QR: 'assets/instapay-qr.jpg',
+  EMAIL: 'support@tacticoreapp.com',
+
+  // --- سيرفر التراخيص (لوحة التحكم بتصدر الأكواد منه) ---
+  LICENSE_SERVER: 'https://tacticore-license.onrender.com',
+
+  // --- روابط التحميل (حطّ اللينكات لما تجهز) ---
+  DOWNLOAD_WINDOWS: 'https://drive.usercontent.google.com/download?id=1wufnmuBsaLUg9s93eRuih2TbSOByVvdk&export=download&confirm=t',
+  DOWNLOAD_MAC: 'https://drive.usercontent.google.com/download?id=1l2duaUQ-vS8IHtCS1BvQLyj38SbSEJHp&export=download&confirm=t',
+  WINDOWS_INFO: 'Windows 10 / 11',
+  MAC_INFO: 'macOS 12+',
+
+  // --- فيديو يوتيوب (اكتب ID الفيديو بس، مثال: dQw4w9WgXcQ) ---
+  YOUTUBE_ID: '',
+
+  // --- الباقات ---
+  // الأسعار دي افتراضية بس: بعد تشغيل Supabase بتغيّرها من لوحة التحكم (admin.html > الأسعار)
+  // old = السعر قبل الخصم (0 = مفيش خصم)
+  PLANS: [
+    { id: 'starter',  name: 'STARTER',  ar: 'شهر واحد',  en: '1 month',  months: 1,  price: 2000,  old: 0, feat: 0 },
+    { id: 'pro',      name: 'PRO',      ar: '3 أشهر',    en: '3 months', months: 3,  price: 5000,  old: 0, feat: 1 },
+    { id: 'advanced', name: 'ADVANCED', ar: '6 أشهر',    en: '6 months', months: 6,  price: 9000,  old: 0, feat: 2 },
+    { id: 'master',   name: 'MASTER',   ar: 'سنة كاملة', en: '1 year',   months: 12, price: 18000, old: 0, feat: 4, best: true },
+  ],
+  CURRENCY_AR: 'جنيه',
+  CURRENCY_EN: 'EGP',
+};

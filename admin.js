@@ -1,0 +1,195 @@
+(() => {
+  const C = window.TC, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const LIVE = !!(C.SUPABASE_URL && C.SUPABASE_ANON_KEY && window.supabase);
+  const sb = LIVE ? window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY) : null;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = n => Number(n || 0).toLocaleString('en-US');
+  const ST = { pending: 'جديد', paid: 'مدفوع', activated: 'متفعّل', rejected: 'مرفوض' };
+  const PM = { instapay: 'InstaPay', vodafone: 'فودافون كاش', international: 'خارج مصر' };
+  let orders = [], filter = 'pending', openId = null;
+
+  // ---------- data layer ----------
+  const demo = { all() { try { return JSON.parse(localStorage.getItem('tc_orders') || '[]'); } catch (e) { return []; } },
+    save(a) { try { localStorage.setItem('tc_orders', JSON.stringify(a)); } catch (e) {} } };
+  async function load() {
+    if (!LIVE) { orders = demo.all(); return render(); }
+    const r = await sb.from('orders').select('*').order('created_at', { ascending: false }).limit(1000);
+    if (r.error) { $('#list').innerHTML = `<p class="err">${esc(r.error.message)}</p>`; return; }
+    orders = r.data; render();
+  }
+  async function update(id, patch) {
+    if (!LIVE) { const a = demo.all(); const o = a.find(x => x.id === id); Object.assign(o, patch); demo.save(a); return load(); }
+    const r = await sb.from('orders').update(patch).eq('id', id); if (r.error) return alert(r.error.message); load();
+  }
+  async function receiptUrl(o) {
+    if (!o.receipt_path) return null; if (!LIVE) return o.receipt_path;
+    const r = await sb.storage.from('receipts').createSignedUrl(o.receipt_path, 3600); return r.data && r.data.signedUrl;
+  }
+
+  // ---------- UI ----------
+  function render() {
+    const by = s => orders.filter(o => o.status === s);
+    $('#kNew').textContent = by('pending').length; $('#kPaid').textContent = by('paid').length; $('#kAct').textContent = by('activated').length;
+    $('#kRev').textContent = fmt(orders.filter(o => o.status === 'paid' || o.status === 'activated').reduce((a, o) => a + (o.amount || 0), 0));
+    const q = $('#search').value.trim().toLowerCase();
+    const list = orders.filter(o => (filter === 'all' || o.status === filter) && (!q || [o.order_no, o.name, o.phone, o.email].some(v => String(v || '').toLowerCase().includes(q))));
+    $('#list').innerHTML = list.length ? list.map(o => `
+      <div class="card ord" data-id="${esc(o.id)}">
+        <div><span class="oid" style="font-size:18px">${esc(o.order_no)}</span><div class="note">${new Date(o.created_at).toLocaleString('ar-EG')}</div></div>
+        <div><b>${esc(o.name)}</b><div class="note" dir="ltr" style="text-align:right">${esc(o.phone)}</div></div>
+        <div><b class="sx" dir="ltr">${esc((o.plan || '').toUpperCase())}</b> · ${fmt(o.amount)} جنيه<div class="note">${PM[o.pay_method] || esc(o.pay_method)}</div></div>
+        <div style="display:flex;gap:8px;align-items:center"><span class="st ${esc(o.status)}">${ST[o.status] || esc(o.status)}</span><button class="btn btn-o" type="button" data-open style="padding:8px 14px;min-height:40px;font-size:14px">${openId === o.id ? 'إغلاق' : 'تفاصيل'}</button></div>
+        ${openId === o.id ? `<div class="det"><div id="rc">${o.receipt_path ? '<p class="note">جاري تحميل الإيصال…</p>' : '<p class="note">مفيش إيصال مرفوع</p>'}</div>
+          <div><div class="kv"><span>الإيميل</span><span dir="ltr">${esc(o.email || '—')}</span><span>الدولة</span><span>${esc(o.country)}</span>
+          <span>كود الطلب</span><span dir="ltr" style="font-family:'JetBrains Mono',monospace">${esc(o.request_code || '— (اطلبه من العميل)')}</span>
+          <span>رقم العملية</span><span dir="ltr">${esc(o.pay_ref || '—')}</span><span>المدة</span><span>${esc(o.months)} شهر</span></div>
+          <div class="fld" style="margin-top:14px"><label for="lic">كود التفعيل</label><input id="lic" dir="ltr" value="${esc(o.license_code || '')}" placeholder="اعمل كود من السيرفر أو الصقه هنا"></div>
+          <div class="fld"><label for="note">ملاحظة</label><input id="note" value="${esc(o.admin_note || '')}"></div>
+          <div class="acts">
+            <button class="btn btn-l" type="button" data-act="paid">✓ الدفع وصل</button>
+            <button class="btn btn-o" type="button" data-makecode>⚙ اعمل كود من السيرفر</button>
+            <button class="btn btn-l" type="button" data-act="activated">حفظ الكود وتفعيل</button>
+            <a class="btn btn-o" target="_blank" rel="noopener" data-wa>إرسال الكود على واتساب</a>
+            <button class="btn btn-o" type="button" data-act="rejected" style="color:#ff8a8a">رفض</button>
+            <button class="btn btn-o" type="button" data-act="pending">رجّعه جديد</button>
+          </div></div></div>` : ''}
+      </div>`).join('') : '<p class="note" style="text-align:center;padding:40px">مفيش طلبات هنا</p>';
+    if (openId) { const o = orders.find(x => x.id === openId); if (o) { waLink(o); receiptUrl(o).then(u => { const rc = $('#rc'); if (!rc || !u) return;
+      rc.innerHTML = /\.pdf($|\?)/i.test(o.receipt_path) ? `<a class="btn btn-o" href="${esc(u)}" target="_blank" rel="noopener">فتح الإيصال (PDF)</a>` : `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="إيصال الدفع"></a>`; }); } }
+  }
+  function waLink(o) {
+    const a = document.querySelector('[data-wa]'); if (!a) return; const set = () => {
+      const code = $('#lic').value.trim(); const ar = (o.lang || 'ar') === 'ar';
+      const msg = ar ? `أهلاً ${o.name} 👋\nتم تأكيد طلبك رقم ${o.order_no} (باقة ${String(o.plan).toUpperCase()}).\nكود التفعيل:\n${code}\nافتح TACTICORE ← شاشة التفعيل ← الصق الكود.\nشكرًا لاختيارك TACTICORE ⚽`
+        : `Hi ${o.name} 👋\nYour order ${o.order_no} (${String(o.plan).toUpperCase()} plan) is confirmed.\nActivation code:\n${code}\nOpen TACTICORE → activation screen → paste the code.\nThanks for choosing TACTICORE ⚽`;
+      let ph = String(o.phone || '').replace(/[^\d]/g, ''); if (ph.startsWith('0')) ph = '2' + ph;
+      a.href = `https://wa.me/${ph}?text=${encodeURIComponent(msg)}`; };
+    set(); $('#lic').addEventListener('input', set);
+  }
+  $('#list').addEventListener('click', e => {
+    const card = e.target.closest('[data-id]'); if (!card) return; const id = card.dataset.id;
+    if (e.target.closest('[data-open]')) { openId = openId === id ? null : id; return render(); }
+    if (e.target.closest('[data-makecode]')) { return makeCode(orders.find(x => x.id === id), e.target.closest('[data-makecode]')); }
+    const b = e.target.closest('[data-act]'); if (!b) return; const st = b.dataset.act;
+    const patch = { status: st, admin_note: $('#note').value.trim() || null, license_code: $('#lic').value.trim() || null };
+    if (st === 'activated' && !patch.license_code) return alert('اكتب كود التفعيل الأول');
+    if (st === 'rejected' && !confirm('متأكد إنك عايز ترفض الطلب ده؟')) return;
+    update(id, patch);
+  });
+  $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filter = b.dataset.f; $$('#tabs button').forEach(x => x.classList.toggle('on', x === b)); render(); });
+  $('#search').addEventListener('input', render);
+
+  // ---------- auth ----------
+  async function start() {
+    if (!LIVE) { $('#demoNote').hidden = false; $('#panel').hidden = false; return load(); }
+    const { data } = await sb.auth.getSession();
+    if (data.session) { $('#who').textContent = data.session.user.email; $('#logout').hidden = false; $('#panel').hidden = false; load();
+      sb.channel('orders').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, load).subscribe(); }
+    else $('#login').hidden = false;
+  }
+  $('#login').addEventListener('submit', async e => { e.preventDefault(); $('#lErr').textContent = '';
+    const r = await sb.auth.signInWithPassword({ email: $('#lEmail').value.trim(), password: $('#lPass').value });
+    if (r.error) return $('#lErr').textContent = 'الإيميل أو كلمة المرور غلط'; location.reload(); });
+  $('#logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  // ---------- prices ----------
+  const P = C.PLANS.map(p => ({ ...p }));
+  async function loadPrices() {
+    let rows = [];
+    if (LIVE) { const r = await sb.from('plan_prices').select('*'); if (!r.error) rows = r.data; }
+    else { try { rows = JSON.parse(localStorage.getItem('tc_prices') || '[]'); } catch (e) {} }
+    rows.forEach(r => { const p = P.find(x => x.id === r.id); if (p) { p.price = r.price; p.old = r.old_price || 0; } });
+    $('#priceGrid').innerHTML = P.map(p => {
+      const orig = p.old > p.price ? p.old : p.price, after = p.old > p.price ? p.price : '';
+      return `<div class="card pc" data-p="${p.id}"><h3 class="sx" dir="ltr">${p.name}</h3><p class="note" style="margin:0 0 12px">${p.ar}</p>
+        <div class="fld"><label for="o_${p.id}">السعر الأصلي (جنيه)</label><input id="o_${p.id}" type="number" min="1" inputmode="numeric" dir="ltr" value="${orig}"></div>
+        <div class="fld"><label for="a_${p.id}">السعر بعد الخصم (اختياري)</label><input id="a_${p.id}" type="number" min="1" inputmode="numeric" dir="ltr" value="${after}" placeholder="مفيش خصم"></div>
+        <div class="prev" id="pv_${p.id}"></div></div>`; }).join('');
+    P.forEach(p => preview(p.id));
+  }
+  function readP(id) { const o = parseInt($('#o_' + id).value, 10) || 0, a = parseInt($('#a_' + id).value, 10) || 0; return { o, a, ok: o > 0 && (!a || a < o) }; }
+  function preview(id) {
+    const { o, a, ok } = readP(id), el = $('#pv_' + id);
+    if (!o) return el.innerHTML = '<span class="err">اكتب السعر الأصلي</span>';
+    if (a && a >= o) return el.innerHTML = '<span class="err">السعر بعد الخصم لازم يكون أقل من الأصلي</span>';
+    const pct = a ? Math.round((1 - a / o) * 100) : 0;
+    el.innerHTML = a ? `<div style="display:flex;gap:10px;align-items:center"><span style="font-size:18px;color:#7f8a95;text-decoration:line-through;text-decoration-color:#ff5a5a;text-decoration-thickness:2px">${fmt(o)}</span><span class="off" dir="ltr">-${pct}%</span></div><div><span class="pr">${fmt(a)}</span> <span class="note">جنيه</span></div><div class="save">وفّر ${fmt(o - a)} جنيه</div>`
+      : `<div><span class="pr">${fmt(o)}</span> <span class="note">جنيه</span></div><div class="note">بدون خصم</div>`;
+  }
+  $('#priceGrid').addEventListener('input', e => { const c = e.target.closest('[data-p]'); if (c) preview(c.dataset.p); });
+  $('#savePrices').onclick = async () => {
+    const rows = []; for (const p of P) { const { o, a, ok } = readP(p.id); if (!ok) return $('#priceMsg').textContent = 'راجع أسعار ' + p.name;
+      rows.push({ id: p.id, price: a || o, old_price: a ? o : 0, updated_at: new Date().toISOString() }); }
+    $('#priceMsg').textContent = 'جاري الحفظ…';
+    if (LIVE) { const r = await sb.from('plan_prices').upsert(rows); if (r.error) return $('#priceMsg').textContent = 'حصلت مشكلة: ' + r.error.message; }
+    else { try { localStorage.setItem('tc_prices', JSON.stringify(rows)); } catch (e) {} }
+    $('#priceMsg').textContent = '✓ اتحفظت. الأسعار الجديدة ظاهرة في الموقع دلوقتي.';
+  };
+  $('#sect').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#sect button').forEach(x => x.classList.toggle('on', x === b));
+    $('#ordersView').hidden = b.dataset.s !== 'orders'; $('#pricesView').hidden = b.dataset.s !== 'prices'; $('#licView').hidden = b.dataset.s !== 'licenses';
+    if (b.dataset.s === 'prices') loadPrices(); if (b.dataset.s === 'licenses') licOpen(); });
+
+  // ---------- licenses (talks to the license server) ----------
+  const LS = (C.LICENSE_SERVER || '').replace(/\/$/, '');
+  const PKG_AR = { starter: 'Starter', pro: 'Pro', advanced: 'Advanced', master: 'Master', custom: 'مخصص' };
+  const FEAT_AR = { lib: 'المكتبة', top: 'منظر علوي', b3d: '3D', data: 'الداتا', live: 'مباشر', output: 'بث' };
+  const licPass = () => { try { return sessionStorage.getItem('tc_licpass') || ''; } catch (e) { return ''; } };
+  const licHdr = () => ({ 'content-type': 'application/json', 'x-admin-pass': licPass() });
+  const licPost = (p, b) => fetch(LS + p, { method: 'POST', headers: licHdr(), body: JSON.stringify(b || {}) }).then(r => r.json());
+  function licFeats(f6) { return Object.keys(FEAT_AR).filter((k, i) => f6 & (1 << i)).map(k => FEAT_AR[k]).join('، ') || '—'; }
+
+  function licOpen() {
+    const connected = !!licPass();
+    $('#licConnect').hidden = connected; $('#licPanel').hidden = !connected;
+    if (connected) licLoad();
+  }
+  $('#licConnBtn').onclick = async () => {
+    const p = $('#licPass').value.trim(); $('#licErr').textContent = '';
+    if (!p) return $('#licErr').textContent = 'اكتب الباسورد';
+    try { sessionStorage.setItem('tc_licpass', p); } catch (e) {}
+    const r = await fetch(LS + '/admin/list', { headers: licHdr() });
+    if (r.status === 401) { try { sessionStorage.removeItem('tc_licpass'); } catch (e) {} return $('#licErr').textContent = 'الباسورد غلط'; }
+    if (!r.ok) return $('#licErr').textContent = 'تعذّر الاتصال بالسيرفر';
+    $('#licPass').value = ''; licOpen();
+  };
+  $('#licDisc').onclick = () => { try { sessionStorage.removeItem('tc_licpass'); } catch (e) {} licOpen(); };
+  $('#licRefresh').onclick = () => licLoad(true);
+  async function licLoad(flash) {
+    const r = await fetch(LS + '/admin/list', { headers: licHdr() });
+    if (r.status === 401) { try { sessionStorage.removeItem('tc_licpass'); } catch (e) {} return licOpen(); }
+    const d = await r.json(); const rows = d.licenses || [];
+    $('#licCount').textContent = rows.length + ' كود';
+    $('#licList').innerHTML = rows.length ? rows.map(l => `
+      <div class="card" data-code="${esc(l.code)}" style="display:grid;grid-template-columns:1.1fr 1fr 1fr auto;gap:12px;align-items:center;padding:14px;margin-bottom:8px">
+        <div><b dir="ltr" style="font-family:'JetBrains Mono',monospace">${esc(l.code)}</b><div class="note">${esc(l.name || '')}</div></div>
+        <div><b class="sx" dir="ltr">${esc(PKG_AR[l.package] || l.package)}</b> · ${l.life ? 'مدى الحياة' : esc(l.days) + ' يوم'}<div class="note">${esc(licFeats(l.f6))}</div></div>
+        <div>${l.device ? `<span class="st activated" dir="ltr" style="font-family:'JetBrains Mono',monospace">${esc(l.device)}</span>` : '<span class="note">لسه متفعّلش</span>'}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">
+          ${l.revoked ? '<span class="st rejected">ملغي</span><button class="btn btn-o" type="button" data-lx="unrevoke" style="padding:6px 12px;min-height:38px">تفعيل</button>'
+            : '<span class="st paid">فعّال</span><button class="btn btn-o" type="button" data-lx="revoke" style="padding:6px 12px;min-height:38px;color:#ff8a8a">إلغاء</button>'}
+          ${l.device ? '<button class="btn btn-o" type="button" data-lx="resetdevice" style="padding:6px 12px;min-height:38px">فكّ الجهاز</button>' : ''}
+          <button class="btn btn-o" type="button" data-lx="delete" style="padding:6px 12px;min-height:38px">مسح</button>
+        </div>
+      </div>`).join('') : '<p class="note" style="text-align:center;padding:30px">مفيش أكواد لسه</p>';
+    if (flash) { $('#licRefresh').textContent = 'تم ✓'; setTimeout(() => $('#licRefresh').textContent = 'تحديث', 900); }
+  }
+  $('#licList').addEventListener('click', async e => {
+    const b = e.target.closest('[data-lx]'); if (!b) return; const code = e.target.closest('[data-code]').dataset.code; const op = b.dataset.lx;
+    if (op === 'delete' && !confirm('تمسح الكود ده نهائياً؟')) return;
+    if (op === 'revoke' && !confirm('تلغي الكود ده؟ البرنامج عند العميل هيتقفل.')) return;
+    await licPost('/admin/' + op, { code }); licLoad();
+  });
+
+  async function makeCode(o, btn) {
+    if (!o) return;
+    if (!licPass()) { alert('ادخل تاب «التراخيص» واكتب باسورد لوحة التراخيص مرة واحدة الأول.'); return; }
+    const old = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = 'جاري الإنشاء…'; }
+    try {
+      const r = await licPost('/admin/create', { name: o.name || 'عميل', package: o.plan, pkgName: PKG_AR[o.plan] || o.plan });
+      if (!r || !r.code) throw new Error('no code');
+      const lic = $('#lic'); if (lic) { lic.value = r.code; lic.dispatchEvent(new Event('input')); }
+    } catch (e) { alert('تعذّر إنشاء الكود — اتأكد من الاتصال بالسيرفر (تاب التراخيص).'); }
+    if (btn) { btn.disabled = false; btn.textContent = old; }
+  }
+
+  start();
+})();

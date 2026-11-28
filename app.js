@@ -1,0 +1,120 @@
+(() => {
+  const C = window.TC, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const LIVE = !!(C.SUPABASE_URL && C.SUPABASE_ANON_KEY && window.supabase);
+  const sb = LIVE ? window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY) : null;
+  const fmt = n => Number(n).toLocaleString('en-US');
+
+  // ---------- language ----------
+  const q = new URLSearchParams(location.search).get('lang');
+  let lang = q === 'en' || q === 'ar' ? q : (store.get('tc_lang') || 'ar');
+  const setLang = l => { lang = l; document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr'; store.set('tc_lang', l);
+    document.title = l === 'ar' ? 'TACTICORE — منصة تحليل كرة القدم' : 'TACTICORE — Football Analysis Platform'; renderPlans(); updateSum(); };
+  const T = (ar, en) => lang === 'ar' ? ar : en;
+  const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
+
+  // ---------- tools ----------
+  const TOOLS = [
+    ['الأسهم والخطوط', 'Arrows & lines', [['سهم التمريرة', 'Pass arrow'], ['مسار الجري', 'Run path'], ['خط الربط', 'Link line'], ['قياس المسافة', 'Distance'], ['خط التسلل', 'Offside line'], ['القلم الحر', 'Pen']]],
+    ['تمييز اللاعبين', 'Player highlights', [['دائرة اللاعب', 'Player ring'], ['قاعدة اللاعب', 'Player base'], ['اسم اللاعب', 'Player tag'], ['الاسم على الأرض', 'Slanted name'], ['تتبّع اللاعب', 'Track'], ['الإضاءة', 'Light'], ['عمود الضوء', 'Overhead spot']]],
+    ['المساحات والمناطق', 'Areas & zones', [['المساحة بين اللاعبين', 'Area between players'], ['المنطقة', 'Zone'], ['المنطقة المخططة', 'Hatched zone'], ['مساحة حرة', 'Free area'], ['مناطق الملعب', 'Pitch zones']]],
+    ['التمرير والرؤية', 'Passing & vision', [['زاوية التمرير', 'Passing angle'], ['خيارات التمرير', 'Passing options'], ['التمرير إلى الزملاء', 'Team-mate passes'], ['مجال الرؤية', 'Vision']]],
+    ['أدوات خاصة', 'Special tools', [['الركلة الحرة 9.15', 'Free kick 9.15'], ['سرعة التسديدة', 'Shot speed'], ['عدسة التكبير', 'Magnifier']]],
+    ['أدوات أساسية', 'Basics', [['التحديد', 'Select'], ['النص', 'Text'], ['الترقيم', 'Number'], ['الممحاة', 'Eraser']]],
+  ];
+  $('#toolGrid').innerHTML = TOOLS.map(([ar, en, list]) => `<div class="card tl"><h3>${B(ar, en)}</h3>${list.map(([a, e]) => `<div><span>${B(a, e)}</span><span dir="ltr">${e}</span></div>`).join('')}</div>`).join('');
+
+  // ---------- plans ----------
+  const FEATS = [[0, 'الأدوات الـ 29 كاملة', 'All 29 tools'], [0, 'تحليل اللقطات', 'Clip analysis'], [0, 'اللوحة التكتيكية', 'Tactics board'], [1, 'مكتبة الملاعب', 'Stadium library'],
+    [2, 'المنظر العلوي و 3D اللوحة', 'Top view & 3D board'], [4, 'رسومات المباراة', 'Match graphics'], [4, 'التحليل المباشر وشاشة OUTPUT', 'Live analysis & OUTPUT screen']];
+  function renderPlans() {
+    $('#plans').innerHTML = C.PLANS.map(p => {
+      const pm = Math.round(p.price / p.months), disc = p.old > p.price, pct = disc ? Math.round((1 - p.price / p.old) * 100) : 0;
+      return `<div class="card plan${p.best ? ' best' : ''}">${disc ? `<span class="ribbon">${T('خصم ' + pct + '%', pct + '% OFF')}</span>` : ''}
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="sx nm" dir="ltr">${p.name}</div><div class="note">${T(p.ar, p.en)}</div></div>${p.best ? `<span class="badge">${T('الأشمل', 'Best value')}</span>` : ''}</div>
+      ${disc ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="was">${fmt(p.old)}</span><span class="off" dir="ltr">-${pct}%</span></div>` : ''}
+      <div><span class="pr">${fmt(p.price)}</span> <span class="note">${T(C.CURRENCY_AR, C.CURRENCY_EN)}</span></div>
+      ${disc ? `<div class="save">${T('وفّر ' + fmt(p.old - p.price) + ' ' + C.CURRENCY_AR, 'Save ' + fmt(p.old - p.price) + ' ' + C.CURRENCY_EN)}</div>` : ''}
+      <div class="pm">${p.months > 1 ? '≈ ' : ''}${fmt(pm)} ${T(C.CURRENCY_AR + ' شهريًا', C.CURRENCY_EN + ' / month')}</div>
+      <ul>${FEATS.map(([lv, a, e]) => `<li class="${p.feat >= lv ? '' : 'no'}">${p.feat >= lv ? '✓' : '✕'} ${T(a, e)}</li>`).join('')}</ul>
+      <button class="btn ${p.best ? 'btn-l' : 'btn-o'}" type="button" data-buy="${p.id}">${T('اشترِ الآن', 'Buy now')}</button></div>`;
+    }).join('');
+    $('#planPick').innerHTML = C.PLANS.map(p => `<label><input type="radio" name="plan" value="${p.id}"${p.id === cur.plan ? ' checked' : ''}><b class="sx" dir="ltr">${p.name}</b><span class="note">${T(p.ar, p.en)} · ${p.old > p.price ? `<s>${fmt(p.old)}</s> ` : ''}${fmt(p.price)} ${T(C.CURRENCY_AR, C.CURRENCY_EN)}</span></label>`).join('');
+  }
+
+  // ---------- static bits ----------
+  const wa = (txt) => `https://wa.me/${C.WHATSAPP}${txt ? '?text=' + encodeURIComponent(txt) : ''}`;
+  $$('.waNum').forEach(e => e.textContent = C.WHATSAPP_DISPLAY);
+  $('#ftWa').href = wa(); $('#ftMail').href = 'mailto:' + C.EMAIL; $('#ftMail').textContent = C.EMAIL;
+  $('#yr').textContent = new Date().getFullYear();
+  $('#winInfo').textContent = C.WINDOWS_INFO; $('#macInfo').textContent = C.MAC_INFO;
+  for (const [id, url] of [['#dlWin', C.DOWNLOAD_WINDOWS], ['#dlMac', C.DOWNLOAD_MAC]]) {
+    const a = $(id); if (url) a.href = url; else { a.href = wa('أريد تحميل النسخة التجريبية من TACTICORE'); a.target = '_blank'; a.rel = 'noopener'; }
+  }
+  if (C.YOUTUBE_ID) { $('#video').hidden = false; $('#videoBox').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(C.YOUTUBE_ID)}" title="TACTICORE" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`; }
+  $('#qrImg').src = C.INSTAPAY_QR; $('#ipHandle').textContent = C.INSTAPAY_HANDLE; $('#vfNum').textContent = C.VODAFONE_CASH;
+  if (!LIVE) $('#demoNote').hidden = false;
+
+  // ---------- checkout ----------
+  const cur = { plan: 'master', no: '' };
+  const plan = () => C.PLANS.find(p => p.id === cur.plan);
+  function updateSum() { const p = plan(); if (!p) return; $('#sumPrice').innerHTML = `${p.old > p.price ? `<s>${fmt(p.old)}</s>` : ''}${fmt(p.price)} ${T(C.CURRENCY_AR, C.CURRENCY_EN)}`; $$('.amt').forEach(e => e.textContent = `${fmt(p.price)} ${T(C.CURRENCY_AR, C.CURRENCY_EN)}`); }
+  const showStep = n => { ['#s1', '#s2', '#s3'].forEach((s, i) => $(s).hidden = i !== n); $$('.steps i').forEach((e, i) => e.classList.toggle('on', i <= n)); $('.modal').scrollIntoView({ block: 'start' }); };
+  let lastFocus = null;
+  const open = id => { cur.plan = id; renderPlans(); updateSum(); showStep(0); $('#e1').textContent = ''; lastFocus = document.activeElement; $('#ov').classList.add('on'); document.body.style.overflow = 'hidden'; setTimeout(() => $('#fName').focus(), 50); };
+  const close = () => { $('#ov').classList.remove('on'); document.body.style.overflow = ''; lastFocus && lastFocus.focus && lastFocus.focus(); };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-buy]'); if (b) open(b.dataset.buy); });
+  $('#coClose').onclick = close; $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ov').classList.contains('on')) close(); });
+  $('#planPick').addEventListener('change', e => { if (e.target.name === 'plan') { cur.plan = e.target.value; updateSum(); } });
+  $('#langBtn').onclick = () => setLang(lang === 'ar' ? 'en' : 'ar');
+
+  const newNo = () => { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `TC-${String(d.getFullYear()).slice(2)}${p(d.getMonth() + 1)}${p(d.getDate())}-${Math.floor(1000 + Math.random() * 9000)}`; };
+  const normPhone = s => s.replace(/[^\d+]/g, '');
+  $('#s1').addEventListener('submit', e => {
+    e.preventDefault(); const name = $('#fName').value.trim(), phone = normPhone($('#fPhone').value);
+    if (name.length < 2) return $('#e1').textContent = T('اكتب اسمك', 'Please enter your name');
+    if (phone.replace('+', '').length < 8) return $('#e1').textContent = T('اكتب رقم واتساب صحيح', 'Please enter a valid WhatsApp number');
+    $('#e1').textContent = ''; if (!cur.no) cur.no = newNo(); $('#oid1').textContent = cur.no;
+    const eg = $('#fCountry').value === 'EG'; $('#egPay').hidden = !eg; $('#intlPay').hidden = eg;
+    $$('.waLink').forEach(a => a.href = wa(T(`طلب رقم ${cur.no} — باقة ${plan().name}`, `Order ${cur.no} — ${plan().name} plan`)));
+    showStep(1);
+  });
+  $('#back1').onclick = () => showStep(0);
+  $$('input[name=pm]').forEach(r => r.addEventListener('change', () => { const v = $('input[name=pm]:checked').value; $('#boxInsta').hidden = v !== 'instapay'; $('#boxVf').hidden = v !== 'vodafone'; }));
+  $$('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText($('#' + b.dataset.copy).textContent); b.textContent = '✓'; setTimeout(() => b.innerHTML = B('نسخ', 'Copy'), 1500); } catch (e) {} });
+
+  $('#s2').addEventListener('submit', async e => {
+    e.preventDefault(); const eg = $('#fCountry').value === 'EG'; const f = $('#fReceipt').files[0];
+    if (eg && !f) return $('#e2').textContent = T('ارفع صورة إيصال التحويل', 'Please upload the transfer receipt');
+    if (f && f.size > 8 * 1024 * 1024) return $('#e2').textContent = T('الملف أكبر من 8 ميجا', 'File is larger than 8 MB');
+    $('#e2').textContent = ''; const btn = $('#s2Btn'); btn.disabled = true;
+    const p = plan();
+    const row = { order_no: cur.no, plan: p.id, months: p.months, amount: p.price, currency: 'EGP', name: $('#fName').value.trim(), phone: normPhone($('#fPhone').value),
+      email: $('#fEmail').value.trim() || null, country: $('#fCountry').value, request_code: null,
+      pay_method: eg ? $('input[name=pm]:checked').value : 'international', pay_ref: $('#fRef').value.trim() || null, lang, receipt_path: null };
+    try {
+      if (LIVE) {
+        if (f) { const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const path = `${cur.no}/${Date.now()}.${ext}`; const up = await sb.storage.from('receipts').upload(path, f, { contentType: f.type || 'image/jpeg' });
+          if (up.error) throw up.error; row.receipt_path = path; }
+        let r = await sb.from('orders').insert(row);
+        if (r.error && /duplicate|unique/i.test(r.error.message)) { cur.no = newNo(); row.order_no = cur.no; r = await sb.from('orders').insert(row); }
+        if (r.error) throw r.error;
+      } else {
+        if (f) row.receipt_path = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(f); });
+        const all = JSON.parse(store.get('tc_orders') || '[]'); all.unshift({ ...row, id: cur.no, created_at: new Date().toISOString(), status: 'pending' });
+        try { localStorage.setItem('tc_orders', JSON.stringify(all)); } catch (er) { row.receipt_path = null; all[0].receipt_path = null; store.set('tc_orders', JSON.stringify(all)); }
+      }
+      $('#oid2').textContent = cur.no; $$('.waLink').forEach(a => a.href = wa(T(`طلب رقم ${cur.no} — باقة ${p.name} — تم رفع الإيصال`, `Order ${cur.no} — ${p.name} — receipt uploaded`)));
+      showStep(2); cur.no = ''; $('#s1').reset(); $('#s2').reset(); $('#boxInsta').hidden = false; $('#boxVf').hidden = true;
+    } catch (er) { console.error(er); $('#e2').textContent = T('حصلت مشكلة في الإرسال. جرّب تاني أو تواصل معنا على واتساب.', 'Something went wrong. Please try again or contact us on WhatsApp.'); }
+    btn.disabled = false;
+  });
+
+  // ---------- live prices (from admin panel) ----------
+  const applyPrices = rows => { (rows || []).forEach(r => { const p = C.PLANS.find(x => x.id === r.id); if (p && r.price > 0) { p.price = +r.price; p.old = +r.old_price || 0; } }); renderPlans(); updateSum(); };
+  setLang(lang);
+  if (LIVE) sb.from('plan_prices').select('id,price,old_price').then(r => { if (!r.error) applyPrices(r.data); });
+  else { try { applyPrices(JSON.parse(store.get('tc_prices') || '[]')); } catch (e) {} }
+})();

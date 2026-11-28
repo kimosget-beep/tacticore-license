@@ -82,4 +82,4 @@ insert into public.plan_prices (id, price, old_price) values
 on conflict (id) do nothing;
 
 -- ⬇⬇ اكتب إيميلك هنا ⬇⬇
-insert into public.admins (email) values ('YOUR-EMAIL@gmail.com') on conflict do nothing;
+insert into public.admins (email) values ('kimosget@gmail.com') on conflict do nothing;

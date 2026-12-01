@@ -43,14 +43,13 @@
     const cur = EG();
     $('#plans').innerHTML = C.PLANS.map(p => {
       const price = priceOf(p), old = oldOf(p);
-      const pm = Math.round(price / p.months), disc = old > price, pct = disc ? Math.round((1 - price / old) * 100) : 0;
+      const disc = old > price, pct = disc ? Math.round((1 - price / old) * 100) : 0;
       return `<div class="card plan${p.best ? ' best' : ''}">${disc ? `<span class="ribbon">${T('خصم ' + pct + '%', pct + '% OFF')}</span>` : ''}
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="sx nm" dir="ltr">${p.name}</div><div class="note">${T(p.ar, p.en)}</div></div>${p.best ? `<span class="badge">${T('الأشمل', 'Best value')}</span>` : ''}</div>
       ${disc ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="was">${fmt(old)}</span><span class="off" dir="ltr">-${pct}%</span></div>` : ''}
       <div><span class="pr">${fmt(price)}</span> <span class="note">${cur}</span></div>
       <div style="margin-top:2px;font-size:17px;line-height:1.5;color:var(--lime);font-weight:700;text-align:${lang === 'ar' ? 'right' : 'left'}" dir="ltr">${usdOldOf(p) > usdOf(p) ? `<s style="color:#7f8a95;font-weight:400;text-decoration-color:#ff5a5a">$${fmt(usdOldOf(p))}</s> ` : ''}$${fmt(usdOf(p))}${usdOldOf(p) > usdOf(p) ? ` <span class="off">-${pctOf(usdOldOf(p), usdOf(p))}%</span>` : ''}</div>
       ${disc ? `<div class="save">${T('وفّر ' + fmt(old - price) + ' ' + cur, 'Save ' + fmt(old - price) + ' ' + cur)}</div>` : ''}
-      ${p.months > 1 ? `<div class="pm">≈ ${fmt(pm)} ${T(cur + ' شهريًا', cur + ' / month')}${usdOf(p) ? ` · $${fmt(Math.round(usdOf(p) / p.months))}` : ''}</div>` : ''}
       <ul>${FEATS.map(([lv, a, e]) => `<li class="${p.feat >= lv ? '' : 'no'}">${p.feat >= lv ? '✓' : '✕'} ${T(a, e)}</li>`).join('')}</ul>
       <button class="btn ${p.best ? 'btn-l' : 'btn-o'}" type="button" data-buy="${p.id}">${T('اشترِ الآن', 'Buy now')}</button></div>`;
     }).join('');

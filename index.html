@@ -152,7 +152,64 @@
 <h3 dir="ltr">Mac</h3><p class="note" style="margin:0" id="macInfo"></p>
 <a class="btn btn-l" id="dlMac" href="#"><span class="ar">تحميل لـ Mac</span><span class="en">Download for Mac</span></a></div>
 </div>
+<div style="max-width:880px;margin:26px auto 0;box-sizing:border-box">
+<div style="border:1px solid rgba(166,255,26,.38);border-radius:18px;padding:22px 24px;background:linear-gradient(180deg,rgba(166,255,26,.07),rgba(166,255,26,.02))">
+<h3 style="margin:0 0 8px;font-size:20px"><span class="ar">شارك التجربة مع مدرب تاني</span><span class="en">Share the trial with another coach</span></h3>
+<p class="note" style="margin:0;font-size:15px;line-height:1.75"><span class="ar">اكتب لنا اسم المدرب اللي ترشّحه وطريقة التواصل معاه، ولما يجرّب TACTICORE على لقطاته، كل واحد فيكم ياخد 8 أيام بدل 48 ساعة. أو راسلنا على support&#64;tacticoreapp.com.</span><span class="en">Send us the coach you recommend and how to reach them. When they try TACTICORE on their own clips, you both get 8 days instead of 48 hours. Or email us at support&#64;tacticoreapp.com.</span></p>
+<form id="refForm" novalidate style="margin-top:16px">
+<div class="two">
+<div class="fld" style="margin-bottom:0"><label for="rfCoachName"><span class="ar">اسم المدرب</span><span class="en">Coach name</span></label><input id="rfCoachName" name="coach_name" type="text" autocomplete="off" maxlength="80"></div>
+<div class="fld" style="margin-bottom:0"><label for="rfCoachContact"><span class="ar">إيميل أو رقم واتساب المدرب</span><span class="en">Coach email or WhatsApp</span></label><input id="rfCoachContact" name="coach_contact" type="text" autocomplete="off" maxlength="120" dir="ltr"></div>
+<div class="fld" style="margin-bottom:0"><label for="rfMyName"><span class="ar">اسمك</span><span class="en">Your name</span></label><input id="rfMyName" name="referrer_name" type="text" autocomplete="off" maxlength="80"></div>
+<div class="fld" style="margin-bottom:0"><label for="rfMyContact"><span class="ar">إيميلك أو رقم واتسابك</span><span class="en">Your email or WhatsApp</span></label><input id="rfMyContact" name="referrer_contact" type="text" autocomplete="off" maxlength="120" dir="ltr"></div>
 </div>
+<input id="rfTrap" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;inset-inline-start:-9999px;width:1px;height:1px;opacity:0">
+<div style="margin-top:16px">
+<button class="btn btn-l" type="submit" id="rfSend" style="border:0;cursor:pointer"><span class="ar">ابعت الترشيح</span><span class="en">Send the referral</span></button>
+</div>
+</form>
+<p class="note" id="rfMsg" role="status" aria-live="polite" style="margin:14px 0 0;font-size:15px;line-height:1.7"></p>
+</div>
+</div>
+<script data-cfasync="false">
+(function(){
+  var f=document.getElementById('refForm'); if(!f) return;
+  var msg=document.getElementById('rfMsg'), btn=document.getElementById('rfSend'), sb=null;
+  function cfg(){ return window.TC || {}; }
+  function client(){ if (sb) return sb; var c=cfg(); try { if (window.supabase && c.SUPABASE_URL && c.SUPABASE_ANON_KEY) sb = window.supabase.createClient(c.SUPABASE_URL, c.SUPABASE_ANON_KEY); } catch(e) {} return sb; }
+  function T(ar,en){ return (document.documentElement.lang === 'en') ? en : ar; }
+  function V(id){ var el=document.getElementById(id); return el ? (el.value||'').trim() : ''; }
+  f.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    if (V('rfTrap')) return;
+    var d = { coach_name: V('rfCoachName'), coach_contact: V('rfCoachContact'), referrer_name: V('rfMyName'), referrer_contact: V('rfMyContact'), lang: document.documentElement.lang || 'ar', page: 'home' };
+    if (!d.coach_name || !d.coach_contact || !d.referrer_name || !d.referrer_contact) {
+      msg.style.color = '#ffcf8a';
+      msg.textContent = T('اكتب اسم المدرب وطريقة التواصل معاه، واسمك وطريقة التواصل بتاعتك.', 'Please add the coach name and contact, and your name and contact.');
+      return;
+    }
+    btn.disabled = true;
+    msg.style.color = '';
+    msg.textContent = T('جاري الإرسال…', 'Sending…');
+    var done = function(ok){
+      if (ok) {
+        f.style.display = 'none';
+        msg.style.color = '#a6ff1a';
+        msg.textContent = T('وصلنا الترشيح. هنكلّم المدرب، ولما يجرّب البرنامج هنفعّل لك وله 8 أيام.', 'Thanks, we have it. We will contact the coach, and once they try the app you both get 8 days.');
+      } else {
+        btn.disabled = false;
+        msg.style.color = '#ffb4b4';
+        msg.innerHTML = T('مش قادرين نسجّل الترشيح دلوقتي. ابعتلنا على واتساب ', 'We could not save it just now. Send it to us on WhatsApp ') +
+          '<a href="https://wa.me/' + (cfg().WHATSAPP || '201514149777') + '" target="_blank" rel="noopener" style="color:#a6ff1a">' + (cfg().WHATSAPP_DISPLAY || '01514149777') + '</a>' +
+          T(' أو على support'+String.fromCharCode(64)+'tacticoreapp.com.', ' or support'+String.fromCharCode(64)+'tacticoreapp.com.');
+      }
+    };
+    var c = client();
+    if (!c) { done(false); return; }
+    c.from('referrals').insert(d).then(function(r){ done(!r.error); }, function(){ done(false); });
+  });
+})();
+</script>
 </section>
 
 <section id="faq" class="alt">
@@ -175,6 +232,9 @@
 <a href="policies.html"><span class="ar">الشروط وسياسة الاسترداد</span><span class="en">Terms &amp; refunds</span></a>
 <a id="ftWa" href="#"><span class="ar">واتساب:</span><span class="en">WhatsApp:</span> <span dir="ltr" class="waNum"></span></a>
 <a id="ftMail" href="#" dir="ltr"></a>
+<a href="https://www.youtube.com/@tacticoreapp" target="_blank" rel="noopener"><span class="ar">يوتيوب</span><span class="en">YouTube</span></a>
+<a href="https://www.instagram.com/tacticoreapp" target="_blank" rel="noopener"><span class="ar">إنستجرام</span><span class="en">Instagram</span></a>
+<a href="https://www.tiktok.com/@tacticoreapp" target="_blank" rel="noopener"><span class="ar">تيك توك</span><span class="en">TikTok</span></a>
 </div>
 <small>© <span id="yr"></span> TACTICORE. <span class="ar">جميع الحقوق محفوظة.</span><span class="en">All rights reserved.</span></small>
 </div>
@@ -246,5 +306,5 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
-</body>
+<!-- Cloudflare Pages Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "9f0dc96f8edb45e1859d9f6a202943d7"}'></script><!-- Cloudflare Pages Analytics --></body>
 </html>

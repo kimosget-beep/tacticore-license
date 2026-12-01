@@ -35,6 +35,21 @@ body{padding-bottom:60px}
 .pr{font-size:26px;font-weight:900;color:#fff}
 @media(max-width:700px){.ord{grid-template-columns:1fr}.ord .det{grid-template-columns:1fr}}
 .lic{display:grid;grid-template-columns:1.1fr 1fr 1fr auto;gap:12px;align-items:center;padding:14px;margin-bottom:8px}
+.lbl{display:block;font-size:14px;font-weight:700;color:#c4ccd4;margin:2px 0 6px}
+.pkgs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media(max-width:760px){.pkgs{grid-template-columns:repeat(2,1fr)}}
+.pkg{background:#0e141b;border:1px solid #2c353f;border-radius:10px;padding:10px 8px;text-align:center;cursor:pointer;font-weight:800;color:#fff;font-size:14px}
+.pkg small{display:block;font-weight:400;color:var(--mut2);font-size:11px;margin-top:2px}
+.pkg.on{background:var(--lime);color:#05070a;border-color:var(--lime)}.pkg.on small{color:#05070a}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+@media(max-width:760px){.feats{grid-template-columns:1fr 1fr}}
+.feats label{display:flex;align-items:center;gap:8px;background:#0e141b;border:1px solid #2c353f;border-radius:8px;padding:10px;color:#e9eef2;font-size:13px;cursor:pointer;margin:0;min-height:44px}
+.feats input{width:18px;height:18px;min-height:0;accent-color:var(--lime)}
+.chk{display:flex;align-items:center;gap:8px;min-height:48px;font-weight:400;color:#c4ccd4;font-size:15px}
+.chk input{width:20px;height:20px;min-height:0;accent-color:var(--lime)}
+#ncMade{margin-top:16px;border:1px dashed var(--lime);border-radius:12px;padding:16px;background:#0f1a08}
+#ncMadeCode{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:800;color:#fff;letter-spacing:1px;word-break:break-all}
+#ncMsgPreview{margin:14px 0 0;white-space:pre-wrap;font-size:13px;line-height:1.8;color:var(--mut2)}
 @media(max-width:760px){.lic{grid-template-columns:1fr}}
 </style>
 </head>
@@ -69,7 +84,7 @@ body{padding-bottom:60px}
         <div class="card"><b id="kNew">0</b><span>جديد</span></div>
         <div class="card"><b id="kPaid">0</b><span>مدفوع</span></div>
         <div class="card"><b id="kAct">0</b><span>متفعّل</span></div>
-        <div class="card"><b id="kRev">0</b><span>الإيراد (جنيه)</span></div>
+        <div class="card"><b id="kRev">0</b><span>الإيراد (جنيه)</span><em id="kRevUsd" style="display:block;font-style:normal;color:var(--lime);font-size:13px;margin-top:2px"></em></div>
       </div>
       <div class="tabs" id="tabs">
         <button type="button" data-f="pending" class="on">جديد</button>
@@ -92,27 +107,36 @@ body{padding-bottom:60px}
       <div id="licPanel" hidden>
         <div class="card" style="margin-bottom:14px">
           <h3 style="margin-bottom:12px">كود جديد</h3>
-          <div class="two">
-            <div class="fld"><label for="ncName">اسم العميل</label><input id="ncName" placeholder="اسم العميل"></div>
-            <div class="fld"><label for="ncPkg">الباقة</label><select id="ncPkg">
-              <option value="starter">Starter — شهر</option>
-              <option value="pro">Pro — 3 شهور</option>
-              <option value="advanced">Advanced — 6 شهور</option>
-              <option value="master">Master — سنة</option>
-              <option value="custom">مخصص — كل المميزات</option>
-            </select></div>
-            <div class="fld"><label for="ncDays">المدة بالأيام</label><input id="ncDays" type="number" min="1" step="1" value="30" dir="ltr" inputmode="numeric"></div>
-            <div class="fld"><label>نوع المدة</label><label style="display:flex;align-items:center;gap:8px;min-height:48px;font-weight:400"><input id="ncLife" type="checkbox" style="width:20px;height:20px;min-height:0">مدى الحياة (بدون انتهاء)</label></div>
+          <label class="lbl">الباقة</label>
+          <div class="pkgs" id="ncPkgs"></div>
+          <div class="two" style="margin-top:12px">
+            <div class="fld"><label for="ncName">اسم العميل</label><input id="ncName" placeholder="مثلاً: نادي النصر"></div>
+            <div class="fld"><label for="ncPkgName">اسم الباقة (يظهر للعميل)</label><input id="ncPkgName" dir="ltr"></div>
+            <div class="fld"><label for="ncDays">المدة (أيام)</label><input id="ncDays" type="number" min="1" step="1" value="30" dir="ltr" inputmode="numeric"></div>
+            <div class="fld"><label>نوع المدة</label><label class="chk"><input id="ncLife" type="checkbox">مدى الحياة (بدون انتهاء)</label></div>
           </div>
-          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-            <button class="btn btn-l" id="ncCreate" type="button">إنشاء الكود</button>
+          <label class="lbl">المميزات المفتوحة</label>
+          <div class="feats" id="ncFeats"></div>
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px">
+            <button class="btn btn-l" id="ncCreate" type="button">اعمل الكود</button>
             <span class="note" id="ncMsg"></span>
+          </div>
+          <div id="ncMade" hidden>
+            <div class="note" style="margin-bottom:8px">✓ الكود اتعمل — ابعته للعميل:</div>
+            <div id="ncMadeCode" dir="ltr"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+              <button class="btn btn-l" type="button" id="ncCopyCode" style="padding:8px 16px;font-size:14px">نسخ الكود</button>
+              <button class="btn btn-o" type="button" id="ncCopyMsg" style="padding:8px 16px;font-size:14px">نسخ رسالة واتساب</button>
+              <a class="btn btn-o" id="ncWa" target="_blank" rel="noopener" style="padding:8px 16px;font-size:14px" hidden>إرسال على واتساب</a>
+            </div>
+            <p class="note" id="ncMsgPreview"></p>
           </div>
         </div>
         <div class="bar" style="border:0;padding:0 0 12px;background:none">
           <b id="licCount">0 كود</b><span class="sp"></span>
           <button class="btn btn-o" id="licRefresh" type="button" style="padding:8px 16px;font-size:14px">تحديث</button>
         </div>
+        <input id="licSearch" type="search" placeholder="بحث بالكود أو اسم العميل أو رقم الطلب" style="width:100%;margin-bottom:12px;background:#05070a;border:1px solid #2c353f;color:#fff;border-radius:10px;padding:12px 14px;font:inherit">
         <div id="licList"></div>
       </div>
     </div>

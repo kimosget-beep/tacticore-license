@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /program.html
+
+Sitemap: https://tacticoreapp.com/sitemap.xml

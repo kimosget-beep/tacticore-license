@@ -13,6 +13,18 @@
   const T = (ar, en) => lang === 'ar' ? ar : en;
   const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
 
+  // ---------- prices ----------
+  // Every price is shown in BOTH currencies (EGP and USD). The buyer's choice of
+  // "inside Egypt" / "outside Egypt" at checkout only switches the payment method
+  // (InstaPay/Vodafone vs international), never the price. Language is text only.
+  const usdOf = p => +((C.USD_PLANS || {})[p.id] || 0);
+  const usdOldOf = p => +((C.USD_OLD || {})[p.id] || 0);
+  const pctOf = (old, cur) => (old > cur ? Math.round((1 - cur / old) * 100) : 0);
+  const priceOf = p => +p.price;
+  const oldOf = p => +(p.old || 0);
+  const EG = () => T(C.CURRENCY_AR, C.CURRENCY_EN), USDt = () => (C.CURRENCY_USD || 'USD');
+  const isEG = () => { const r = document.querySelector('input[name="where"]:checked'); return !r || r.value === 'EG'; };
+
   // ---------- tools ----------
   const TOOLS = [
     ['الأسهم والخطوط', 'Arrows & lines', [['سهم التمريرة', 'Pass arrow'], ['مسار الجري', 'Run path'], ['خط الربط', 'Link line'], ['قياس المسافة', 'Distance'], ['خط التسلل', 'Offside line'], ['القلم الحر', 'Pen']]],
@@ -28,24 +40,32 @@
   const FEATS = [[0, 'الأدوات الـ 29 كاملة', 'All 29 tools'], [0, 'تحليل اللقطات', 'Clip analysis'], [0, 'اللوحة التكتيكية', 'Tactics board'], [1, 'مكتبة الملاعب', 'Stadium library'],
     [2, 'المنظر العلوي و 3D اللوحة', 'Top view & 3D board'], [4, 'رسومات المباراة', 'Match graphics'], [4, 'التحليل المباشر وشاشة OUTPUT', 'Live analysis & OUTPUT screen']];
   function renderPlans() {
+    const cur = EG();
     $('#plans').innerHTML = C.PLANS.map(p => {
-      const pm = Math.round(p.price / p.months), disc = p.old > p.price, pct = disc ? Math.round((1 - p.price / p.old) * 100) : 0;
+      const price = priceOf(p), old = oldOf(p);
+      const disc = old > price, pct = disc ? Math.round((1 - price / old) * 100) : 0;
       return `<div class="card plan${p.best ? ' best' : ''}">${disc ? `<span class="ribbon">${T('خصم ' + pct + '%', pct + '% OFF')}</span>` : ''}
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="sx nm" dir="ltr">${p.name}</div><div class="note">${T(p.ar, p.en)}</div></div>${p.best ? `<span class="badge">${T('الأشمل', 'Best value')}</span>` : ''}</div>
-      ${disc ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="was">${fmt(p.old)}</span><span class="off" dir="ltr">-${pct}%</span></div>` : ''}
-      <div><span class="pr">${fmt(p.price)}</span> <span class="note">${T(C.CURRENCY_AR, C.CURRENCY_EN)}</span></div>
-      ${disc ? `<div class="save">${T('وفّر ' + fmt(p.old - p.price) + ' ' + C.CURRENCY_AR, 'Save ' + fmt(p.old - p.price) + ' ' + C.CURRENCY_EN)}</div>` : ''}
-      <div class="pm">${p.months > 1 ? '≈ ' : ''}${fmt(pm)} ${T(C.CURRENCY_AR + ' شهريًا', C.CURRENCY_EN + ' / month')}</div>
+      <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">${disc ? `<s style="font-size:15px;color:#7f8a95;text-decoration-color:#ff5a5a">${fmt(old)}</s>` : ''}<span class="pr">${fmt(price)}</span> <span class="note">${cur}</span></div>
+      ${disc ? `<div class="save">${T('وفّر ' + fmt(old - price) + ' ' + cur, 'Save ' + fmt(old - price) + ' ' + cur)}</div>` : ''}
+      <div style="margin-top:8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;direction:ltr">${usdOldOf(p) > usdOf(p) ? `<s style="color:#7f8a95;font-weight:400;text-decoration-color:#ff5a5a;font-size:15px">$${fmt(usdOldOf(p))}</s>` : ''}<b style="font-size:22px;color:var(--lime)">$${fmt(usdOf(p))}</b>${usdOldOf(p) > usdOf(p) ? `<span class="off">-${pctOf(usdOldOf(p), usdOf(p))}%</span>` : ''}<span class="who">${T('خارج مصر', 'Outside Egypt')}</span></div>
       <ul>${FEATS.map(([lv, a, e]) => `<li class="${p.feat >= lv ? '' : 'no'}">${p.feat >= lv ? '✓' : '✕'} ${T(a, e)}</li>`).join('')}</ul>
       <button class="btn ${p.best ? 'btn-l' : 'btn-o'}" type="button" data-buy="${p.id}">${T('اشترِ الآن', 'Buy now')}</button></div>`;
     }).join('');
-    $('#planPick').innerHTML = C.PLANS.map(p => `<label><input type="radio" name="plan" value="${p.id}"${p.id === cur.plan ? ' checked' : ''}><b class="sx" dir="ltr">${p.name}</b><span class="note">${T(p.ar, p.en)} · ${p.old > p.price ? `<s>${fmt(p.old)}</s> ` : ''}${fmt(p.price)} ${T(C.CURRENCY_AR, C.CURRENCY_EN)}</span></label>`).join('');
+    $('#planPick').innerHTML = C.PLANS.map(p => {
+      const price = priceOf(p), old = oldOf(p);
+      const eg = isEG(), u = usdOf(p), uOld = usdOldOf(p);
+      const money = eg ? `${old > price ? `<s>${fmt(old)}</s> ` : ''}${fmt(price)} ${cur}`
+        : `${uOld > u ? `<s>$${fmt(uOld)}</s> ` : ''}$${fmt(u)}`;
+      return `<label><input type="radio" name="plan" value="${p.id}"${p.id === cur_plan_id() ? ' checked' : ''}><b class="sx" dir="ltr">${p.name}</b><span class="note">${T(p.ar, p.en)} · ${money}</span></label>`;
+    }).join('');
   }
 
   // ---------- static bits ----------
   const wa = (txt) => `https://wa.me/${C.WHATSAPP}${txt ? '?text=' + encodeURIComponent(txt) : ''}`;
   $$('.waNum').forEach(e => e.textContent = C.WHATSAPP_DISPLAY);
   $('#ftWa').href = wa(); $('#ftMail').href = 'mailto:' + C.EMAIL; $('#ftMail').textContent = C.EMAIL;
+  const dlHelp = $('#dlHelp'); if (dlHelp) dlHelp.href = wa(T('محتاج مساعدة في تشغيل النسخة التجريبية', 'I need help running the TACTICORE trial'));
   $('#yr').textContent = new Date().getFullYear();
   $('#winInfo').textContent = C.WINDOWS_INFO; $('#macInfo').textContent = C.MAC_INFO;
   for (const [id, url] of [['#dlWin', C.DOWNLOAD_WINDOWS], ['#dlMac', C.DOWNLOAD_MAC]]) {
@@ -58,15 +78,32 @@
   // ---------- checkout ----------
   const cur = { plan: 'master', no: '' };
   const plan = () => C.PLANS.find(p => p.id === cur.plan);
-  function updateSum() { const p = plan(); if (!p) return; $('#sumPrice').innerHTML = `${p.old > p.price ? `<s>${fmt(p.old)}</s>` : ''}${fmt(p.price)} ${T(C.CURRENCY_AR, C.CURRENCY_EN)}`; $$('.amt').forEach(e => e.textContent = `${fmt(p.price)} ${T(C.CURRENCY_AR, C.CURRENCY_EN)}`); }
+  const cur_plan_id = () => (typeof cur !== 'undefined' && cur ? cur.plan : 'master');
+  function updateSum() {
+    const p = plan(); if (!p) return;
+    const price = priceOf(p), old = oldOf(p), u = usdOf(p);
+    const uOld = usdOldOf(p);
+    $('#sumPrice').innerHTML = isEG()
+      ? `${old > price ? `<s style="font-size:.72em;opacity:.75">${fmt(old)}</s> ` : ''}${fmt(price)} ${EG()}`
+      : `<span style="direction:ltr;display:inline-flex;gap:6px;align-items:baseline">${uOld > u ? `<s style="color:#7f8a95;font-size:.75em">$${fmt(uOld)}</s>` : ''}<b style="color:var(--lime)">$${fmt(u)}</b>${uOld > u ? `<span class="off">-${pctOf(uOld, u)}%</span>` : ''}</span>`;
+    // InstaPay and Vodafone Cash are Egyptian pounds only.
+    $$('.amt').forEach(e => e.textContent = `${fmt(p.price)} ${EG()}`);
+    $$('.usdAmt').forEach(e => e.textContent = `${fmt(u || p.price)} ${USDt()}`);
+    const hint = $('#payHint');
+    if (hint) hint.textContent = isEG()
+      ? T(`هتدفع ${fmt(p.price)} ${EG()} — InstaPay أو فودافون كاش`, `You pay ${fmt(p.price)} ${EG()} — InstaPay or Vodafone Cash`)
+      : T(`هتدفع ${fmt(u)} ${USDt()} — بطاقة أو تحويل دولي`, `You pay ${fmt(u)} ${USDt()} — card or international transfer`);
+  }
   const showStep = n => { ['#s1', '#s2', '#s3'].forEach((s, i) => $(s).hidden = i !== n); $$('.steps i').forEach((e, i) => e.classList.toggle('on', i <= n)); $('.modal').scrollIntoView({ block: 'start' }); };
   let lastFocus = null;
-  const open = id => { cur.plan = id; renderPlans(); updateSum(); showStep(0); $('#e1').textContent = ''; lastFocus = document.activeElement; $('#ov').classList.add('on'); document.body.style.overflow = 'hidden'; setTimeout(() => $('#fName').focus(), 50); };
+  const open = id => { cur.plan = id;
+    renderPlans(); updateSum(); showStep(0); $('#e1').textContent = ''; lastFocus = document.activeElement; $('#ov').classList.add('on'); document.body.style.overflow = 'hidden'; setTimeout(() => $('#fName').focus(), 50); };
   const close = () => { $('#ov').classList.remove('on'); document.body.style.overflow = ''; lastFocus && lastFocus.focus && lastFocus.focus(); };
   document.addEventListener('click', e => { const b = e.target.closest('[data-buy]'); if (b) open(b.dataset.buy); });
   $('#coClose').onclick = close; $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ov').classList.contains('on')) close(); });
   $('#planPick').addEventListener('change', e => { if (e.target.name === 'plan') { cur.plan = e.target.value; updateSum(); } });
+  $$('input[name="where"]').forEach(r => r.addEventListener('change', () => { renderPlans(); updateSum(); }));
   $('#langBtn').onclick = () => setLang(lang === 'ar' ? 'en' : 'ar');
 
   const newNo = () => { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `TC-${String(d.getFullYear()).slice(2)}${p(d.getMonth() + 1)}${p(d.getDate())}-${Math.floor(1000 + Math.random() * 9000)}`; };
@@ -76,8 +113,10 @@
     if (name.length < 2) return $('#e1').textContent = T('اكتب اسمك', 'Please enter your name');
     if (phone.replace('+', '').length < 8) return $('#e1').textContent = T('اكتب رقم واتساب صحيح', 'Please enter a valid WhatsApp number');
     $('#e1').textContent = ''; if (!cur.no) cur.no = newNo(); $('#oid1').textContent = cur.no;
-    const eg = $('#fCountry').value === 'EG'; $('#egPay').hidden = !eg; $('#intlPay').hidden = eg;
-    $$('.waLink').forEach(a => a.href = wa(T(`طلب رقم ${cur.no} — باقة ${plan().name}`, `Order ${cur.no} — ${plan().name} plan`)));
+    const eg = isEG(); $('#egPay').hidden = !eg; $('#intlPay').hidden = eg;
+    const p0 = plan(), due = eg ? `${fmt(p0.price)} ${EG()}` : `${fmt(usdOf(p0))} ${USDt()}`;
+    $$('.waLink').forEach(a => a.href = wa(T(`طلب رقم ${cur.no} — باقة ${p0.name} — ${due}`, `Order ${cur.no} — ${p0.name} plan — ${due}`)));
+    $$('.paidLink').forEach(a => a.href = wa(T(`تم التحويل — طلب رقم ${cur.no} — باقة ${p0.name} — المبلغ ${due}`, `Payment sent — order ${cur.no} — ${p0.name} plan — ${due}`)));
     showStep(1);
   });
   $('#back1').onclick = () => showStep(0);
@@ -85,13 +124,14 @@
   $$('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText($('#' + b.dataset.copy).textContent); b.textContent = '✓'; setTimeout(() => b.innerHTML = B('نسخ', 'Copy'), 1500); } catch (e) {} });
 
   $('#s2').addEventListener('submit', async e => {
-    e.preventDefault(); const eg = $('#fCountry').value === 'EG'; const f = $('#fReceipt').files[0];
+    e.preventDefault(); const eg = isEG(); const f = $('#fReceipt').files[0];
     if (eg && !f) return $('#e2').textContent = T('ارفع صورة إيصال التحويل', 'Please upload the transfer receipt');
     if (f && f.size > 8 * 1024 * 1024) return $('#e2').textContent = T('الملف أكبر من 8 ميجا', 'File is larger than 8 MB');
     $('#e2').textContent = ''; const btn = $('#s2Btn'); btn.disabled = true;
     const p = plan();
-    const row = { order_no: cur.no, plan: p.id, months: p.months, amount: p.price, currency: 'EGP', name: $('#fName').value.trim(), phone: normPhone($('#fPhone').value),
-      email: $('#fEmail').value.trim() || null, country: $('#fCountry').value, request_code: null,
+    const amount = eg ? p.price : (usdOf(p) || p.price);
+    const row = { order_no: cur.no, plan: p.id, months: p.months, amount, currency: eg ? 'EGP' : 'USD', name: $('#fName').value.trim(), phone: normPhone($('#fPhone').value),
+      email: $('#fEmail').value.trim() || null, country: eg ? 'EG' : 'OTHER', request_code: null,
       pay_method: eg ? $('input[name=pm]:checked').value : 'international', pay_ref: $('#fRef').value.trim() || null, lang, receipt_path: null };
     try {
       if (LIVE) {
@@ -113,8 +153,37 @@
   });
 
   // ---------- live prices (from admin panel) ----------
-  const applyPrices = rows => { (rows || []).forEach(r => { const p = C.PLANS.find(x => x.id === r.id); if (p && r.price > 0) { p.price = +r.price; p.old = +r.old_price || 0; } }); renderPlans(); updateSum(); };
+  // SoftwareApplication structured data, rebuilt from the prices the page shows
+  function schema() {
+    const prev = document.getElementById('tc-schema'); if (prev) prev.remove();
+    const el = document.createElement('script'); el.type = 'application/ld+json'; el.id = 'tc-schema';
+    el.textContent = JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'SoftwareApplication',
+      name: 'TACTICORE', url: 'https://tacticoreapp.com/', image: 'https://tacticoreapp.com/assets/hero.jpg',
+      applicationCategory: 'MultimediaApplication',
+      operatingSystem: 'Windows 10, Windows 11, macOS 12+',
+      description: 'Football match analysis software: draw on the footage, measure distances in metres, top view and 3D pitch, live on-air analysis.',
+      inLanguage: ['ar', 'en'],
+      publisher: { '@id': 'https://tacticoreapp.com/#org' },
+      offers: C.PLANS.map(p => ({
+        '@type': 'Offer', name: p.name + ' — ' + p.en, price: String(p.price), priceCurrency: 'EGP',
+        url: 'https://tacticoreapp.com/#pricing', availability: 'https://schema.org/InStock',
+        category: p.months + ' month' + (p.months > 1 ? 's' : '')
+      }))
+    });
+    document.head.appendChild(el);
+  }
+  const applyPrices = rows => { (rows || []).forEach(r => { const p = C.PLANS.find(x => x.id === r.id); if (p && r.price > 0) { p.price = +r.price; p.old = +r.old_price || 0; } }); renderPlans(); updateSum(); schema(); };
   setLang(lang);
-  if (LIVE) sb.from('plan_prices').select('id,price,old_price').then(r => { if (!r.error) applyPrices(r.data); });
+  if (LIVE) {
+    sb.from('plan_prices').select('id,price,old_price').then(r => { if (!r.error) applyPrices(r.data); });
+    // USD figures come from the same panel (table usd_prices); config.js is the fallback.
+    sb.from('usd_prices').select('id,price,old_price').then(r => {
+      if (r.error || !r.data) return;
+      const m = { ...(C.USD_PLANS || {}) }, mo = { ...(C.USD_OLD || {}) };
+      r.data.forEach(x => { if (+x.price > 0) { m[x.id] = +x.price; mo[x.id] = +x.old_price || 0; } });
+      C.USD_PLANS = m; C.USD_OLD = mo; renderPlans(); updateSum();
+    });
+  }
   else { try { applyPrices(JSON.parse(store.get('tc_prices') || '[]')); } catch (e) {} }
 })();

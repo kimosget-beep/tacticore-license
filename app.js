@@ -46,16 +46,18 @@
       const disc = old > price, pct = disc ? Math.round((1 - price / old) * 100) : 0;
       return `<div class="card plan${p.best ? ' best' : ''}">${disc ? `<span class="ribbon">${T('خصم ' + pct + '%', pct + '% OFF')}</span>` : ''}
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="sx nm" dir="ltr">${p.name}</div><div class="note">${T(p.ar, p.en)}</div></div>${p.best ? `<span class="badge">${T('الأشمل', 'Best value')}</span>` : ''}</div>
-      ${disc ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="was">${fmt(old)}</span><span class="off" dir="ltr">-${pct}%</span></div>` : ''}
-      <div><span class="pr">${fmt(price)}</span> <span class="note">${cur}</span></div>
-      <div style="margin-top:2px;font-size:17px;line-height:1.5;color:var(--lime);font-weight:700;text-align:${lang === 'ar' ? 'right' : 'left'}" dir="ltr">${usdOldOf(p) > usdOf(p) ? `<s style="color:#7f8a95;font-weight:400;text-decoration-color:#ff5a5a">$${fmt(usdOldOf(p))}</s> ` : ''}$${fmt(usdOf(p))}${usdOldOf(p) > usdOf(p) ? ` <span class="off">-${pctOf(usdOldOf(p), usdOf(p))}%</span>` : ''}</div>
+      <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">${disc ? `<s style="font-size:15px;color:#7f8a95;text-decoration-color:#ff5a5a">${fmt(old)}</s>` : ''}<span class="pr">${fmt(price)}</span> <span class="note">${cur}</span></div>
       ${disc ? `<div class="save">${T('وفّر ' + fmt(old - price) + ' ' + cur, 'Save ' + fmt(old - price) + ' ' + cur)}</div>` : ''}
+      <div style="margin-top:8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;direction:ltr">${usdOldOf(p) > usdOf(p) ? `<s style="color:#7f8a95;font-weight:400;text-decoration-color:#ff5a5a;font-size:15px">$${fmt(usdOldOf(p))}</s>` : ''}<b style="font-size:22px;color:var(--lime)">$${fmt(usdOf(p))}</b>${usdOldOf(p) > usdOf(p) ? `<span class="off">-${pctOf(usdOldOf(p), usdOf(p))}%</span>` : ''}<span class="who">${T('خارج مصر', 'Outside Egypt')}</span></div>
       <ul>${FEATS.map(([lv, a, e]) => `<li class="${p.feat >= lv ? '' : 'no'}">${p.feat >= lv ? '✓' : '✕'} ${T(a, e)}</li>`).join('')}</ul>
       <button class="btn ${p.best ? 'btn-l' : 'btn-o'}" type="button" data-buy="${p.id}">${T('اشترِ الآن', 'Buy now')}</button></div>`;
     }).join('');
     $('#planPick').innerHTML = C.PLANS.map(p => {
       const price = priceOf(p), old = oldOf(p);
-      return `<label><input type="radio" name="plan" value="${p.id}"${p.id === cur_plan_id() ? ' checked' : ''}><b class="sx" dir="ltr">${p.name}</b><span class="note">${T(p.ar, p.en)} · ${old > price ? `<s>${fmt(old)}</s> ` : ''}${fmt(price)} ${cur} · $${fmt(usdOf(p))}</span></label>`;
+      const eg = isEG(), u = usdOf(p), uOld = usdOldOf(p);
+      const money = eg ? `${old > price ? `<s>${fmt(old)}</s> ` : ''}${fmt(price)} ${cur}`
+        : `${uOld > u ? `<s>$${fmt(uOld)}</s> ` : ''}$${fmt(u)}`;
+      return `<label><input type="radio" name="plan" value="${p.id}"${p.id === cur_plan_id() ? ' checked' : ''}><b class="sx" dir="ltr">${p.name}</b><span class="note">${T(p.ar, p.en)} · ${money}</span></label>`;
     }).join('');
   }
 
@@ -81,10 +83,9 @@
     const p = plan(); if (!p) return;
     const price = priceOf(p), old = oldOf(p), u = usdOf(p);
     const uOld = usdOldOf(p);
-    $('#sumPrice').innerHTML = `<span style="display:flex;flex-direction:column;gap:2px;align-items:${lang === 'ar' ? 'flex-end' : 'flex-start'}">`
-      + `<span>${old > price ? `<s style="font-size:.72em;opacity:.75">${fmt(old)}</s> ` : ''}${fmt(price)} ${EG()}</span>`
-      + (u ? `<span style="display:flex;gap:6px;align-items:baseline;direction:ltr;font-size:14px">${uOld > u ? `<s style="color:#7f8a95">$${fmt(uOld)}</s>` : ''}<b style="color:var(--lime)">$${fmt(u)}</b>${uOld > u ? `<span class="off">-${pctOf(uOld, u)}%</span>` : ''}</span>` : '')
-      + `</span>`;
+    $('#sumPrice').innerHTML = isEG()
+      ? `${old > price ? `<s style="font-size:.72em;opacity:.75">${fmt(old)}</s> ` : ''}${fmt(price)} ${EG()}`
+      : `<span style="direction:ltr;display:inline-flex;gap:6px;align-items:baseline">${uOld > u ? `<s style="color:#7f8a95;font-size:.75em">$${fmt(uOld)}</s>` : ''}<b style="color:var(--lime)">$${fmt(u)}</b>${uOld > u ? `<span class="off">-${pctOf(uOld, u)}%</span>` : ''}</span>`;
     // InstaPay and Vodafone Cash are Egyptian pounds only.
     $$('.amt').forEach(e => e.textContent = `${fmt(p.price)} ${EG()}`);
     $$('.usdAmt').forEach(e => e.textContent = `${fmt(u || p.price)} ${USDt()}`);
@@ -102,7 +103,7 @@
   $('#coClose').onclick = close; $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ov').classList.contains('on')) close(); });
   $('#planPick').addEventListener('change', e => { if (e.target.name === 'plan') { cur.plan = e.target.value; updateSum(); } });
-  $$('input[name="where"]').forEach(r => r.addEventListener('change', () => updateSum()));
+  $$('input[name="where"]').forEach(r => r.addEventListener('change', () => { renderPlans(); updateSum(); }));
   $('#langBtn').onclick = () => setLang(lang === 'ar' ? 'en' : 'ar');
 
   const newNo = () => { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `TC-${String(d.getFullYear()).slice(2)}${p(d.getMonth() + 1)}${p(d.getDate())}-${Math.floor(1000 + Math.random() * 9000)}`; };

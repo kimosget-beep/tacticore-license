@@ -135,5 +135,6 @@ footer small{flex-basis:100%;color:#6b7682}
 .oid{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:800;color:var(--lime);direction:ltr;display:inline-block}
 .err{color:var(--red);font-size:14px;min-height:20px}
 .note{font-size:14px;color:var(--mut2)}
+.who{font-size:11.5px;line-height:1.6;color:var(--mut);border:1px solid #2c353f;border-radius:999px;padding:2px 9px;white-space:nowrap;font-weight:600}
 .ok{width:72px;height:72px;border-radius:50%;background:var(--lime);color:#05070a;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
 .demo{background:#2a2108;color:var(--gold);border:1px solid #5a4510;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:14px}

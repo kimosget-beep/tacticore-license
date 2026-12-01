@@ -11,6 +11,11 @@ const url = require('url');
 const PORT = process.env.PORT || 8799;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const ADMIN_PASS = process.env.ADMIN_PASS || 'changeme';
+// The site's own admin page (tacticoreapp.com) may call this admin API with the
+// admin's signed-in Supabase session instead of the panel password. Only these
+// origins are allowed to read admin responses.
+const ADMIN_ORIGINS = (process.env.ADMIN_ORIGINS || 'https://tacticoreapp.com,https://www.tacticoreapp.com')
+  .split(',').map(x => x.trim()).filter(Boolean);
 const TRIAL_HOURS = +(process.env.TRIAL_HOURS || 48);
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
@@ -239,13 +244,72 @@ function body(req) {
 }
 
 function json(res, code, obj) {
-  res.writeHead(code, {
-    'content-type': 'application/json',
-    'access-control-allow-origin': '*',
-    'access-control-allow-headers': 'content-type,x-admin-pass',
-    'access-control-allow-methods': 'GET,POST,OPTIONS'
-  });
+  res.writeHead(code, { 'content-type': 'application/json' });
   res.end(JSON.stringify(obj));
+}
+
+// CORS: the public endpoints stay open (the desktop app calls them from a local
+// file), the admin API only answers the site's own origin.
+function setCors(req, res, adminPath) {
+  const origin = req.headers.origin || '';
+  const allow = adminPath ? (ADMIN_ORIGINS.includes(origin) ? origin : '') : '*';
+  if (allow) res.setHeader('access-control-allow-origin', allow);
+  res.setHeader('vary', 'origin');
+  res.setHeader('access-control-allow-headers', 'content-type,x-admin-pass,authorization');
+  res.setHeader('access-control-allow-methods', 'GET,POST,OPTIONS');
+}
+
+// ---- admin auth: panel password OR a signed-in Supabase admin session ----
+const adminCache = new Map();   // access token -> { email, at }
+const ADMIN_CACHE_MS = 5 * 60 * 1000;
+const authFails = new Map();    // ip -> { n, at }
+
+function clientIp(req) {
+  const f = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return f || req.socket.remoteAddress || '?';
+}
+
+function tooManyFails(ip) {
+  const f = authFails.get(ip);
+  if (!f) return false;
+  if (Date.now() - f.at > 10 * 60 * 1000) { authFails.delete(ip); return false; }
+  return f.n >= 25;
+}
+
+function noteFail(ip) {
+  const f = authFails.get(ip);
+  if (!f || Date.now() - f.at > 10 * 60 * 1000) authFails.set(ip, { n: 1, at: Date.now() });
+  else f.n += 1;
+  if (authFails.size > 500) authFails.clear();
+}
+
+// Validates a Supabase access token and requires the email to be in public.admins
+// (the same rule the site's is_admin() uses).
+async function supabaseAdminEmail(token) {
+  const hit = adminCache.get(token);
+  if (hit && Date.now() - hit.at < ADMIN_CACHE_MS) return hit.email;
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${token}` }
+  });
+  if (!r.ok) return null;
+  const u = await r.json().catch(() => null);
+  const email = u && u.email ? String(u.email).toLowerCase() : '';
+  if (!email) return null;
+  const rows = await sbRequest('admins', 'GET',
+    `?select=email&email=eq.${encodeURIComponent(email)}&limit=1`);
+  if (!Array.isArray(rows) || !rows.length) return null;
+  if (adminCache.size > 200) adminCache.clear();
+  adminCache.set(token, { email, at: Date.now() });
+  return email;
+}
+
+async function adminWho(req) {
+  const pass = req.headers['x-admin-pass'] || '';
+  if (pass && pass === ADMIN_PASS) return 'panel';
+  const m = /^Bearer\s+(\S+)$/i.exec(req.headers['authorization'] || '');
+  if (!m) return null;
+  try { return await supabaseAdminEmail(m[1]); }
+  catch (e) { console.error('token auth failed:', e.message); return null; }
 }
 
 function page(res, file) {
@@ -264,6 +328,8 @@ function page(res, file) {
 const srv = http.createServer(async (req, res) => {
   try {
     const u = url.parse(req.url, true);
+    const adminPath = u.pathname.startsWith('/admin/');
+    setCors(req, res, adminPath);
 
     if (req.method === 'OPTIONS') return json(res, 200, {});
     if (u.pathname === '/pubkey') return json(res, 200, { pub: pubJwk });
@@ -346,10 +412,15 @@ const srv = http.createServer(async (req, res) => {
     }
 
     // Admin API
-    if (u.pathname.startsWith('/admin/')) {
-      if ((req.headers['x-admin-pass'] || '') !== ADMIN_PASS) {
+    if (adminPath) {
+      const ip = clientIp(req);
+      if (tooManyFails(ip)) return json(res, 429, { err: 'too many attempts' });
+      const who = await adminWho(req);
+      if (!who) {
+        noteFail(ip);
         return json(res, 401, { err: 'unauthorized' });
       }
+      authFails.delete(ip);
 
       if (u.pathname === '/admin/packages') {
         return json(res, 200, { packages: PKG, feat: FEAT });
@@ -370,7 +441,9 @@ const srv = http.createServer(async (req, res) => {
           life: !!b.life,
           revoked: false,
           device: null,
-          created: Date.now()
+          created: Date.now(),
+          by: who,
+          orderNo: b.orderNo || null
         };
 
         await sbUpsertLicenses();
@@ -444,7 +517,10 @@ const srv = http.createServer(async (req, res) => {
             days: L.days,
             life: !!L.life,
             revoked: !!L.revoked,
-            device: L.device || null
+            device: L.device || null,
+            created: L.created || null,
+            by: L.by || null,
+            orderNo: L.orderNo || null
           }))
         });
       }

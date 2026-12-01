@@ -47,8 +47,8 @@
           <div class="fld"><label for="note">ملاحظة</label><input id="note" value="${esc(o.admin_note || '')}"></div>
           <div class="acts">
             <button class="btn btn-l" type="button" data-act="paid">✓ الدفع وصل</button>
-            <button class="btn btn-o" type="button" data-makecode>⚙ اعمل كود من السيرفر</button>
-            <button class="btn btn-l" type="button" data-act="activated">حفظ الكود وتفعيل</button>
+            <button class="btn btn-o" type="button" data-makecode>⚙ اعمل كود وفعّل</button>
+            <button class="btn btn-o" type="button" data-act="activated">حفظ الكود يدويًا وتفعيل</button>
             <a class="btn btn-o" target="_blank" rel="noopener" data-wa>إرسال الكود على واتساب</a>
             <button class="btn btn-o" type="button" data-act="rejected" style="color:#ff8a8a">رفض</button>
             <button class="btn btn-o" type="button" data-act="pending">رجّعه جديد</button>
@@ -134,62 +134,125 @@
   const PKG_AR = { starter: 'Starter', pro: 'Pro', advanced: 'Advanced', master: 'Master', custom: 'مخصص' };
   const FEAT_AR = { lib: 'المكتبة', top: 'منظر علوي', b3d: '3D', data: 'الداتا', live: 'مباشر', output: 'بث' };
   const licPass = () => { try { return sessionStorage.getItem('tc_licpass') || ''; } catch (e) { return ''; } };
-  const licHdr = () => ({ 'content-type': 'application/json', 'x-admin-pass': licPass() });
-  const licPost = (p, b) => fetch(LS + p, { method: 'POST', headers: licHdr(), body: JSON.stringify(b || {}) }).then(r => r.json());
-  function licFeats(f6) { return Object.keys(FEAT_AR).filter((k, i) => f6 & (1 << i)).map(k => FEAT_AR[k]).join('، ') || '—'; }
+  const setLicPass = p => { try { p ? sessionStorage.setItem('tc_licpass', p) : sessionStorage.removeItem('tc_licpass'); } catch (e) {} };
+  const licFeats = f6 => Object.keys(FEAT_AR).filter((k, i) => f6 & (1 << i)).map(k => FEAT_AR[k]).join('، ') || '—';
+  let licRows = [];
 
-  function licOpen() {
-    const connected = !!licPass();
-    $('#licConnect').hidden = connected; $('#licPanel').hidden = !connected;
-    if (connected) licLoad();
+  async function accessToken() {
+    try { const r = await sb.auth.getSession(); return (r && r.data && r.data.session && r.data.session.access_token) || ''; } catch (e) { return ''; }
   }
-  $('#licConnBtn').onclick = async () => {
-    const p = $('#licPass').value.trim(); $('#licErr').textContent = '';
-    if (!p) return $('#licErr').textContent = 'اكتب الباسورد';
-    try { sessionStorage.setItem('tc_licpass', p); } catch (e) {}
-    const r = await fetch(LS + '/admin/list', { headers: licHdr() });
-    if (r.status === 401) { try { sessionStorage.removeItem('tc_licpass'); } catch (e) {} return $('#licErr').textContent = 'الباسورد غلط'; }
-    if (!r.ok) return $('#licErr').textContent = 'تعذّر الاتصال بالسيرفر';
-    $('#licPass').value = ''; licOpen();
-  };
-  $('#licDisc').onclick = () => { try { sessionStorage.removeItem('tc_licpass'); } catch (e) {} licOpen(); };
-  $('#licRefresh').onclick = () => licLoad(true);
-  async function licLoad(flash) {
-    const r = await fetch(LS + '/admin/list', { headers: licHdr() });
-    if (r.status === 401) { try { sessionStorage.removeItem('tc_licpass'); } catch (e) {} return licOpen(); }
-    const d = await r.json(); const rows = d.licenses || [];
-    $('#licCount').textContent = rows.length + ' كود';
-    $('#licList').innerHTML = rows.length ? rows.map(l => `
-      <div class="card" data-code="${esc(l.code)}" style="display:grid;grid-template-columns:1.1fr 1fr 1fr auto;gap:12px;align-items:center;padding:14px;margin-bottom:8px">
-        <div><b dir="ltr" style="font-family:'JetBrains Mono',monospace">${esc(l.code)}</b><div class="note">${esc(l.name || '')}</div></div>
+  // Signs with the admin's own Supabase session (new license server), and falls
+  // back to the panel password if one is stored (old server). No secret lives in
+  // this file: the session token belongs to whoever is signed in.
+  async function licCall(path, body, forcePass) {
+    const tok = forcePass ? '' : await accessToken();
+    const pass = licPass();
+    const auths = [];
+    if (tok) auths.push({ Authorization: 'Bearer ' + tok });
+    if (pass) auths.push({ 'x-admin-pass': pass });
+    if (!auths.length) auths.push({});
+    let last = { status: 0, data: null };
+    for (const extra of auths) {
+      const opt = { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...extra } };
+      if (body) opt.body = JSON.stringify(body);
+      try {
+        const r = await fetch(LS + path, opt);
+        last = { status: r.status, data: r.ok ? await r.json().catch(() => null) : null };
+        if (r.status !== 401) return last;
+      } catch (e) { last = { status: 0, data: null }; }
+    }
+    return last;
+  }
+
+  function licGate(msg) {
+    $('#licPanel').hidden = true; $('#licGate').hidden = false;
+    $('#licErr').textContent = msg || '';
+  }
+
+  async function licOpen() {
+    if (!LS) return licGate('مفيش لينك لسيرفر التراخيص في config.js');
+    const r = await licCall('/admin/list');
+    if (r.status === 200) {
+      $('#licGate').hidden = true; $('#licPanel').hidden = false;
+      return licRender(r.data);
+    }
+    if (r.status === 401) { setLicPass(''); return licGate(''); }
+    return licGate(r.status === 0 ? 'تعذّر الوصول لسيرفر التراخيص — جرّب تاني بعد شوية' : 'خطأ من السيرفر (' + r.status + ')');
+  }
+
+  function licRender(d) {
+    licRows = (d && d.licenses) || [];
+    $('#licCount').textContent = licRows.length + ' كود';
+    $('#licList').innerHTML = licRows.length ? licRows.map(l => `
+      <div class="card lic" data-code="${esc(l.code)}">
+        <div><b dir="ltr" style="font-family:'JetBrains Mono',monospace">${esc(l.code)}</b><div class="note">${esc(l.name || '')}${l.orderNo ? ' · ' + esc(l.orderNo) : ''}</div></div>
         <div><b class="sx" dir="ltr">${esc(PKG_AR[l.package] || l.package)}</b> · ${l.life ? 'مدى الحياة' : esc(l.days) + ' يوم'}<div class="note">${esc(licFeats(l.f6))}</div></div>
         <div>${l.device ? `<span class="st activated" dir="ltr" style="font-family:'JetBrains Mono',monospace">${esc(l.device)}</span>` : '<span class="note">لسه متفعّلش</span>'}</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">
+          <button class="btn btn-o" type="button" data-lcopy style="padding:6px 12px;min-height:38px">نسخ</button>
           ${l.revoked ? '<span class="st rejected">ملغي</span><button class="btn btn-o" type="button" data-lx="unrevoke" style="padding:6px 12px;min-height:38px">تفعيل</button>'
             : '<span class="st paid">فعّال</span><button class="btn btn-o" type="button" data-lx="revoke" style="padding:6px 12px;min-height:38px;color:#ff8a8a">إلغاء</button>'}
           ${l.device ? '<button class="btn btn-o" type="button" data-lx="resetdevice" style="padding:6px 12px;min-height:38px">فكّ الجهاز</button>' : ''}
           <button class="btn btn-o" type="button" data-lx="delete" style="padding:6px 12px;min-height:38px">مسح</button>
         </div>
       </div>`).join('') : '<p class="note" style="text-align:center;padding:30px">مفيش أكواد لسه</p>';
-    if (flash) { $('#licRefresh').textContent = 'تم ✓'; setTimeout(() => $('#licRefresh').textContent = 'تحديث', 900); }
   }
+
   $('#licList').addEventListener('click', async e => {
-    const b = e.target.closest('[data-lx]'); if (!b) return; const code = e.target.closest('[data-code]').dataset.code; const op = b.dataset.lx;
+    const card = e.target.closest('[data-code]'); if (!card) return;
+    const code = card.dataset.code;
+    const cp = e.target.closest('[data-lcopy]');
+    if (cp) { try { await navigator.clipboard.writeText(code); } catch (x) {} cp.textContent = 'اتنسخ ✓'; setTimeout(() => cp.textContent = 'نسخ', 900); return; }
+    const b = e.target.closest('[data-lx]'); if (!b) return;
+    const op = b.dataset.lx;
     if (op === 'delete' && !confirm('تمسح الكود ده نهائياً؟')) return;
     if (op === 'revoke' && !confirm('تلغي الكود ده؟ البرنامج عند العميل هيتقفل.')) return;
-    await licPost('/admin/' + op, { code }); licLoad();
+    b.disabled = true;
+    const r = await licCall('/admin/' + op, { code });
+    b.disabled = false;
+    if (r.status !== 200) return alert('تعذّر تنفيذ الطلب (' + (r.status || 'اتصال') + ')');
+    licOpen();
   });
+
+  $('#licRefresh').onclick = async () => { $('#licRefresh').textContent = '…'; await licOpen(); $('#licRefresh').textContent = 'تحديث'; };
+  $('#ncCreate').onclick = async () => {
+    const name = $('#ncName').value.trim() || 'عميل';
+    const pkg = $('#ncPkg').value;
+    const days = parseInt($('#ncDays').value, 10) || 0;
+    const life = $('#ncLife').checked;
+    const btn = $('#ncCreate'); btn.disabled = true; $('#ncMsg').textContent = 'جاري الإنشاء…';
+    const r = await licCall('/admin/create', { name, package: pkg, life, days: days || undefined });
+    btn.disabled = false;
+    if (r.status !== 200 || !r.data || !r.data.code) {
+      $('#ncMsg').textContent = r.status === 401 ? 'مش مسموح — سجّل دخول الأدمن تاني' : 'تعذّر إنشاء الكود';
+      return;
+    }
+    $('#ncMsg').innerHTML = `✓ اتعمل: <b dir="ltr" style="font-family:'JetBrains Mono',monospace">${esc(r.data.code)}</b>`;
+    $('#ncName').value = '';
+    licOpen();
+  };
+  $('#licConnBtn').onclick = async () => {
+    const p = $('#licPass').value.trim(); $('#licErr').textContent = '';
+    if (!p) return $('#licErr').textContent = 'اكتب الباسورد';
+    setLicPass(p);
+    const r = await licCall('/admin/list', null, true);
+    if (r.status !== 200) { setLicPass(''); return $('#licErr').textContent = 'الباسورد غلط'; }
+    $('#licPass').value = ''; licOpen();
+  };
 
   async function makeCode(o, btn) {
     if (!o) return;
-    if (!licPass()) { alert('ادخل تاب «التراخيص» واكتب باسورد لوحة التراخيص مرة واحدة الأول.'); return; }
     const old = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = 'جاري الإنشاء…'; }
-    try {
-      const r = await licPost('/admin/create', { name: o.name || 'عميل', package: o.plan, pkgName: PKG_AR[o.plan] || o.plan });
-      if (!r || !r.code) throw new Error('no code');
-      const lic = $('#lic'); if (lic) { lic.value = r.code; lic.dispatchEvent(new Event('input')); }
-    } catch (e) { alert('تعذّر إنشاء الكود — اتأكد من الاتصال بالسيرفر (تاب التراخيص).'); }
+    const r = await licCall('/admin/create', { name: o.name || 'عميل', package: o.plan, pkgName: PKG_AR[o.plan] || o.plan, orderNo: o.order_no });
     if (btn) { btn.disabled = false; btn.textContent = old; }
+    if (r.status !== 200 || !r.data || !r.data.code) {
+      alert(r.status === 401 ? 'مش مسموح — افتح تاب «التراخيص» واتأكد من الاتصال بالسيرفر الأول.' : 'تعذّر إنشاء الكود — جرّب تاني.');
+      return;
+    }
+    const code = r.data.code;
+    const lic = $('#lic'); if (lic) { lic.value = code; lic.dispatchEvent(new Event('input')); }
+    const noteEl = $('#note');
+    await update(o.id, { status: 'activated', license_code: code, admin_note: (noteEl ? noteEl.value.trim() : '') || null });
   }
 
   start().catch(() => { $('#login').hidden = false; });

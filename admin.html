@@ -34,6 +34,8 @@ body{padding-bottom:60px}
 .pc .prev{min-height:50px}
 .pr{font-size:26px;font-weight:900;color:#fff}
 @media(max-width:700px){.ord{grid-template-columns:1fr}.ord .det{grid-template-columns:1fr}}
+.lic{display:grid;grid-template-columns:1.1fr 1fr 1fr auto;gap:12px;align-items:center;padding:14px;margin-bottom:8px}
+@media(max-width:760px){.lic{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -81,17 +83,35 @@ body{padding-bottom:60px}
     </div>
 
     <div id="licView" hidden>
-      <div id="licConnect" class="card" style="max-width:420px">
-        <p class="note">اكتب باسورد لوحة التراخيص (مرة واحدة في الجلسة).</p>
+      <div id="licGate" class="card" style="max-width:420px;margin:0 auto" hidden>
+        <p class="note">الدخول التلقائي بحساب الأدمن مش متاح على سيرفر التراخيص الحالي. اكتب باسورد لوحة التراخيص مرة واحدة.</p>
         <div class="fld"><label for="licPass">باسورد التراخيص</label><input id="licPass" type="password" dir="ltr" autocomplete="off"></div>
         <p class="err" id="licErr"></p>
         <button class="btn btn-l" id="licConnBtn" type="button">اتصال</button>
       </div>
       <div id="licPanel" hidden>
+        <div class="card" style="margin-bottom:14px">
+          <h3 style="margin-bottom:12px">كود جديد</h3>
+          <div class="two">
+            <div class="fld"><label for="ncName">اسم العميل</label><input id="ncName" placeholder="اسم العميل"></div>
+            <div class="fld"><label for="ncPkg">الباقة</label><select id="ncPkg">
+              <option value="starter">Starter — شهر</option>
+              <option value="pro">Pro — 3 شهور</option>
+              <option value="advanced">Advanced — 6 شهور</option>
+              <option value="master">Master — سنة</option>
+              <option value="custom">مخصص — كل المميزات</option>
+            </select></div>
+            <div class="fld"><label for="ncDays">المدة بالأيام</label><input id="ncDays" type="number" min="1" step="1" value="30" dir="ltr" inputmode="numeric"></div>
+            <div class="fld"><label>نوع المدة</label><label style="display:flex;align-items:center;gap:8px;min-height:48px;font-weight:400"><input id="ncLife" type="checkbox" style="width:20px;height:20px;min-height:0">مدى الحياة (بدون انتهاء)</label></div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-l" id="ncCreate" type="button">إنشاء الكود</button>
+            <span class="note" id="ncMsg"></span>
+          </div>
+        </div>
         <div class="bar" style="border:0;padding:0 0 12px;background:none">
           <b id="licCount">0 كود</b><span class="sp"></span>
           <button class="btn btn-o" id="licRefresh" type="button" style="padding:8px 16px;font-size:14px">تحديث</button>
-          <button class="btn btn-o" id="licDisc" type="button" style="padding:8px 16px;font-size:14px">قطع الاتصال</button>
         </div>
         <div id="licList"></div>
       </div>

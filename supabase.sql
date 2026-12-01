@@ -81,5 +81,46 @@ insert into public.plan_prices (id, price, old_price) values
   ('starter', 2000, 0), ('pro', 5000, 0), ('advanced', 9000, 0), ('master', 18000, 0)
 on conflict (id) do nothing;
 
+-- أسعار الدولار (بتظهر جنب سعر الجنيه، والعميل من خارج مصر بيدفعها)
+create table if not exists public.usd_prices (
+  id text primary key check (id in ('starter','pro','advanced','master')),
+  price int not null check (price > 0),
+  old_price int not null default 0 check (old_price >= 0),
+  updated_at timestamptz not null default now()
+);
+alter table public.usd_prices add column if not exists old_price int not null default 0;
+alter table public.usd_prices enable row level security;
+drop policy if exists "everyone reads usd prices" on public.usd_prices;
+create policy "everyone reads usd prices" on public.usd_prices for select to anon, authenticated using (true);
+drop policy if exists "admin writes usd prices" on public.usd_prices;
+create policy "admin writes usd prices" on public.usd_prices for all to authenticated using (public.is_admin()) with check (public.is_admin());
+insert into public.usd_prices (id, price, old_price) values
+  ('starter', 45, 0), ('pro', 110, 132), ('advanced', 200, 267), ('master', 400, 533)
+on conflict (id) do nothing;
+
+-- حماية السعر: مبلغ الطلب لازم يطابق سعر الباقة الرسمي في عملته.
+-- يعني محدش يقدر يبعت طلب بمبلغ أقل من السعر حتى لو عدّل الصفحة.
+create or replace function public.orders_price_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare expected int;
+begin
+  if new.currency = 'EGP' then
+    select price into expected from public.plan_prices where id = new.plan;
+  elsif new.currency = 'USD' then
+    select price into expected from public.usd_prices where id = new.plan;
+  else
+    raise exception 'unsupported currency %', new.currency;
+  end if;
+  if expected is null then return new; end if;  -- مفيش سعر مسجل = نسيب الطلب يعدي
+  if new.amount is distinct from expected then
+    raise exception 'amount % does not match the official price % for % in %', new.amount, expected, new.plan, new.currency;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists orders_price_guard on public.orders;
+create trigger orders_price_guard before insert on public.orders
+  for each row execute function public.orders_price_guard();
+
 -- ⬇⬇ اكتب إيميلك هنا ⬇⬇
 insert into public.admins (email) values ('kimosget@gmail.com') on conflict do nothing;

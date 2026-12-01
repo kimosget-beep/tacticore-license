@@ -13,16 +13,17 @@
   const T = (ar, en) => lang === 'ar' ? ar : en;
   const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
 
-  // ---------- currency ----------
-  // Arabic page = Egyptian pounds; English page (or a country other than Egypt
-  // in checkout) = US dollars. USD figures live in config.js (USD_PLANS).
-  let curCur = '';
-  const ccy = () => curCur || (lang === 'en' ? 'USD' : 'EGP');
-  const isUSD = () => ccy() === 'USD';
+  // ---------- prices ----------
+  // Every price is shown in BOTH currencies (EGP and USD). The buyer's choice of
+  // "inside Egypt" / "outside Egypt" at checkout only switches the payment method
+  // (InstaPay/Vodafone vs international), never the price. Language is text only.
   const usdOf = p => +((C.USD_PLANS || {})[p.id] || 0);
-  const priceOf = p => (isUSD() && usdOf(p) ? usdOf(p) : p.price);
-  const oldOf = p => (isUSD() ? 0 : (p.old || 0));
-  const ccyTxt = () => (isUSD() ? (C.CURRENCY_USD || 'USD') : T(C.CURRENCY_AR, C.CURRENCY_EN));
+  const usdOldOf = p => +((C.USD_OLD || {})[p.id] || 0);
+  const pctOf = (old, cur) => (old > cur ? Math.round((1 - cur / old) * 100) : 0);
+  const priceOf = p => +p.price;
+  const oldOf = p => +(p.old || 0);
+  const EG = () => T(C.CURRENCY_AR, C.CURRENCY_EN), USDt = () => (C.CURRENCY_USD || 'USD');
+  const isEG = () => { const r = document.querySelector('input[name="where"]:checked'); return !r || r.value === 'EG'; };
 
   // ---------- tools ----------
   const TOOLS = [
@@ -39,7 +40,7 @@
   const FEATS = [[0, 'الأدوات الـ 29 كاملة', 'All 29 tools'], [0, 'تحليل اللقطات', 'Clip analysis'], [0, 'اللوحة التكتيكية', 'Tactics board'], [1, 'مكتبة الملاعب', 'Stadium library'],
     [2, 'المنظر العلوي و 3D اللوحة', 'Top view & 3D board'], [4, 'رسومات المباراة', 'Match graphics'], [4, 'التحليل المباشر وشاشة OUTPUT', 'Live analysis & OUTPUT screen']];
   function renderPlans() {
-    const cur = ccyTxt();
+    const cur = EG();
     $('#plans').innerHTML = C.PLANS.map(p => {
       const price = priceOf(p), old = oldOf(p);
       const pm = Math.round(price / p.months), disc = old > price, pct = disc ? Math.round((1 - price / old) * 100) : 0;
@@ -47,14 +48,15 @@
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="sx nm" dir="ltr">${p.name}</div><div class="note">${T(p.ar, p.en)}</div></div>${p.best ? `<span class="badge">${T('الأشمل', 'Best value')}</span>` : ''}</div>
       ${disc ? `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="was">${fmt(old)}</span><span class="off" dir="ltr">-${pct}%</span></div>` : ''}
       <div><span class="pr">${fmt(price)}</span> <span class="note">${cur}</span></div>
+      <div style="margin-top:2px;font-size:17px;line-height:1.5;color:var(--lime);font-weight:700;text-align:${lang === 'ar' ? 'right' : 'left'}" dir="ltr">${usdOldOf(p) > usdOf(p) ? `<s style="color:#7f8a95;font-weight:400;text-decoration-color:#ff5a5a">$${fmt(usdOldOf(p))}</s> ` : ''}$${fmt(usdOf(p))}${usdOldOf(p) > usdOf(p) ? ` <span class="off">-${pctOf(usdOldOf(p), usdOf(p))}%</span>` : ''}</div>
       ${disc ? `<div class="save">${T('وفّر ' + fmt(old - price) + ' ' + cur, 'Save ' + fmt(old - price) + ' ' + cur)}</div>` : ''}
-      <div class="pm">${p.months > 1 ? '≈ ' : ''}${fmt(pm)} ${T(cur + ' شهريًا', cur + ' / month')}</div>
+      ${p.months > 1 ? `<div class="pm">≈ ${fmt(pm)} ${T(cur + ' شهريًا', cur + ' / month')}${usdOf(p) ? ` · $${fmt(Math.round(usdOf(p) / p.months))}` : ''}</div>` : ''}
       <ul>${FEATS.map(([lv, a, e]) => `<li class="${p.feat >= lv ? '' : 'no'}">${p.feat >= lv ? '✓' : '✕'} ${T(a, e)}</li>`).join('')}</ul>
       <button class="btn ${p.best ? 'btn-l' : 'btn-o'}" type="button" data-buy="${p.id}">${T('اشترِ الآن', 'Buy now')}</button></div>`;
     }).join('');
     $('#planPick').innerHTML = C.PLANS.map(p => {
       const price = priceOf(p), old = oldOf(p);
-      return `<label><input type="radio" name="plan" value="${p.id}"${p.id === cur_plan_id() ? ' checked' : ''}><b class="sx" dir="ltr">${p.name}</b><span class="note">${T(p.ar, p.en)} · ${old > price ? `<s>${fmt(old)}</s> ` : ''}${fmt(price)} ${cur}</span></label>`;
+      return `<label><input type="radio" name="plan" value="${p.id}"${p.id === cur_plan_id() ? ' checked' : ''}><b class="sx" dir="ltr">${p.name}</b><span class="note">${T(p.ar, p.en)} · ${old > price ? `<s>${fmt(old)}</s> ` : ''}${fmt(price)} ${cur} · $${fmt(usdOf(p))}</span></label>`;
     }).join('');
   }
 
@@ -78,23 +80,30 @@
   const cur_plan_id = () => (typeof cur !== 'undefined' && cur ? cur.plan : 'master');
   function updateSum() {
     const p = plan(); if (!p) return;
-    const price = priceOf(p), old = oldOf(p);
-    $('#sumPrice').innerHTML = `${old > price ? `<s>${fmt(old)}</s>` : ''}${fmt(price)} ${ccyTxt()}`;
+    const price = priceOf(p), old = oldOf(p), u = usdOf(p);
+    const uOld = usdOldOf(p);
+    $('#sumPrice').innerHTML = `<span style="display:flex;flex-direction:column;gap:2px;align-items:${lang === 'ar' ? 'flex-end' : 'flex-start'}">`
+      + `<span>${old > price ? `<s style="font-size:.72em;opacity:.75">${fmt(old)}</s> ` : ''}${fmt(price)} ${EG()}</span>`
+      + (u ? `<span style="display:flex;gap:6px;align-items:baseline;direction:ltr;font-size:14px">${uOld > u ? `<s style="color:#7f8a95">$${fmt(uOld)}</s>` : ''}<b style="color:var(--lime)">$${fmt(u)}</b>${uOld > u ? `<span class="off">-${pctOf(uOld, u)}%</span>` : ''}</span>` : '')
+      + `</span>`;
     // InstaPay and Vodafone Cash are Egyptian pounds only.
-    $$('.amt').forEach(e => e.textContent = `${fmt(p.price)} ${C.CURRENCY_AR}`);
-    $$('.usdAmt').forEach(e => e.textContent = `${fmt(usdOf(p) || p.price)} ${C.CURRENCY_USD || 'USD'}`);
+    $$('.amt').forEach(e => e.textContent = `${fmt(p.price)} ${EG()}`);
+    $$('.usdAmt').forEach(e => e.textContent = `${fmt(u || p.price)} ${USDt()}`);
+    const hint = $('#payHint');
+    if (hint) hint.textContent = isEG()
+      ? T(`هتدفع ${fmt(p.price)} ${EG()} — InstaPay أو فودافون كاش`, `You pay ${fmt(p.price)} ${EG()} — InstaPay or Vodafone Cash`)
+      : T(`هتدفع ${fmt(u)} ${USDt()} — بطاقة أو تحويل دولي`, `You pay ${fmt(u)} ${USDt()} — card or international transfer`);
   }
   const showStep = n => { ['#s1', '#s2', '#s3'].forEach((s, i) => $(s).hidden = i !== n); $$('.steps i').forEach((e, i) => e.classList.toggle('on', i <= n)); $('.modal').scrollIntoView({ block: 'start' }); };
   let lastFocus = null;
-  const open = id => { cur.plan = id; curCur = lang === 'en' ? 'USD' : 'EGP';
-    const fc = $('#fCountry'); if (fc) fc.value = isUSD() ? 'OTHER' : 'EG';
+  const open = id => { cur.plan = id;
     renderPlans(); updateSum(); showStep(0); $('#e1').textContent = ''; lastFocus = document.activeElement; $('#ov').classList.add('on'); document.body.style.overflow = 'hidden'; setTimeout(() => $('#fName').focus(), 50); };
   const close = () => { $('#ov').classList.remove('on'); document.body.style.overflow = ''; lastFocus && lastFocus.focus && lastFocus.focus(); };
   document.addEventListener('click', e => { const b = e.target.closest('[data-buy]'); if (b) open(b.dataset.buy); });
   $('#coClose').onclick = close; $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ov').classList.contains('on')) close(); });
   $('#planPick').addEventListener('change', e => { if (e.target.name === 'plan') { cur.plan = e.target.value; updateSum(); } });
-  $('#fCountry').addEventListener('change', () => { curCur = $('#fCountry').value === 'EG' ? 'EGP' : 'USD'; renderPlans(); updateSum(); });
+  $$('input[name="where"]').forEach(r => r.addEventListener('change', () => updateSum()));
   $('#langBtn').onclick = () => setLang(lang === 'ar' ? 'en' : 'ar');
 
   const newNo = () => { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `TC-${String(d.getFullYear()).slice(2)}${p(d.getMonth() + 1)}${p(d.getDate())}-${Math.floor(1000 + Math.random() * 9000)}`; };
@@ -104,9 +113,10 @@
     if (name.length < 2) return $('#e1').textContent = T('اكتب اسمك', 'Please enter your name');
     if (phone.replace('+', '').length < 8) return $('#e1').textContent = T('اكتب رقم واتساب صحيح', 'Please enter a valid WhatsApp number');
     $('#e1').textContent = ''; if (!cur.no) cur.no = newNo(); $('#oid1').textContent = cur.no;
-    const eg = $('#fCountry').value === 'EG'; $('#egPay').hidden = !eg; $('#intlPay').hidden = eg;
-    $$('.waLink').forEach(a => a.href = wa(T(`طلب رقم ${cur.no} — باقة ${plan().name}`, `Order ${cur.no} — ${plan().name} plan`)));
-    $$('.paidLink').forEach(a => a.href = wa(T(`تم التحويل — طلب رقم ${cur.no} — باقة ${plan().name} — المبلغ ${fmt(priceOf(plan()))} ${ccyTxt()}`, `Payment sent — order ${cur.no} — ${plan().name} plan — ${fmt(priceOf(plan()))} ${ccyTxt()}`)));
+    const eg = isEG(); $('#egPay').hidden = !eg; $('#intlPay').hidden = eg;
+    const p0 = plan(), due = eg ? `${fmt(p0.price)} ${EG()}` : `${fmt(usdOf(p0))} ${USDt()}`;
+    $$('.waLink').forEach(a => a.href = wa(T(`طلب رقم ${cur.no} — باقة ${p0.name} — ${due}`, `Order ${cur.no} — ${p0.name} plan — ${due}`)));
+    $$('.paidLink').forEach(a => a.href = wa(T(`تم التحويل — طلب رقم ${cur.no} — باقة ${p0.name} — المبلغ ${due}`, `Payment sent — order ${cur.no} — ${p0.name} plan — ${due}`)));
     showStep(1);
   });
   $('#back1').onclick = () => showStep(0);
@@ -114,14 +124,14 @@
   $$('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText($('#' + b.dataset.copy).textContent); b.textContent = '✓'; setTimeout(() => b.innerHTML = B('نسخ', 'Copy'), 1500); } catch (e) {} });
 
   $('#s2').addEventListener('submit', async e => {
-    e.preventDefault(); const eg = $('#fCountry').value === 'EG'; const f = $('#fReceipt').files[0];
+    e.preventDefault(); const eg = isEG(); const f = $('#fReceipt').files[0];
     if (eg && !f) return $('#e2').textContent = T('ارفع صورة إيصال التحويل', 'Please upload the transfer receipt');
     if (f && f.size > 8 * 1024 * 1024) return $('#e2').textContent = T('الملف أكبر من 8 ميجا', 'File is larger than 8 MB');
     $('#e2').textContent = ''; const btn = $('#s2Btn'); btn.disabled = true;
     const p = plan();
-    const amount = isUSD() ? (usdOf(p) || p.price) : p.price;
-    const row = { order_no: cur.no, plan: p.id, months: p.months, amount, currency: isUSD() ? 'USD' : 'EGP', name: $('#fName').value.trim(), phone: normPhone($('#fPhone').value),
-      email: $('#fEmail').value.trim() || null, country: $('#fCountry').value, request_code: null,
+    const amount = eg ? p.price : (usdOf(p) || p.price);
+    const row = { order_no: cur.no, plan: p.id, months: p.months, amount, currency: eg ? 'EGP' : 'USD', name: $('#fName').value.trim(), phone: normPhone($('#fPhone').value),
+      email: $('#fEmail').value.trim() || null, country: eg ? 'EG' : 'OTHER', request_code: null,
       pay_method: eg ? $('input[name=pm]:checked').value : 'international', pay_ref: $('#fRef').value.trim() || null, lang, receipt_path: null };
     try {
       if (LIVE) {
@@ -165,6 +175,15 @@
   }
   const applyPrices = rows => { (rows || []).forEach(r => { const p = C.PLANS.find(x => x.id === r.id); if (p && r.price > 0) { p.price = +r.price; p.old = +r.old_price || 0; } }); renderPlans(); updateSum(); schema(); };
   setLang(lang);
-  if (LIVE) sb.from('plan_prices').select('id,price,old_price').then(r => { if (!r.error) applyPrices(r.data); });
+  if (LIVE) {
+    sb.from('plan_prices').select('id,price,old_price').then(r => { if (!r.error) applyPrices(r.data); });
+    // USD figures come from the same panel (table usd_prices); config.js is the fallback.
+    sb.from('usd_prices').select('id,price,old_price').then(r => {
+      if (r.error || !r.data) return;
+      const m = { ...(C.USD_PLANS || {}) }, mo = { ...(C.USD_OLD || {}) };
+      r.data.forEach(x => { if (+x.price > 0) { m[x.id] = +x.price; mo[x.id] = +x.old_price || 0; } });
+      C.USD_PLANS = m; C.USD_OLD = mo; renderPlans(); updateSum();
+    });
+  }
   else { try { applyPrices(JSON.parse(store.get('tc_prices') || '[]')); } catch (e) {} }
 })();

@@ -152,7 +152,7 @@
 <div class="chips">
 <span class="ar">كل ترخيص يعمل على جهاز واحد</span><span class="en">Each licence runs on one computer</span>
 <span class="ar">رقِّ باقتك في أي وقت وادفع الفرق فقط</span><span class="en">Upgrade any time and pay only the difference</span>
-<span class="ar">خارج مصر؟ الأسعار بتظهر بالدولار تلقائيًا</span><span class="en">Outside Egypt? Prices show in USD automatically</span>
+<span class="ar">الأسعار بالجنيه المصري وبالدولار مع بعض</span><span class="en">Prices shown in EGP and USD together</span>
 </div>
 <p class="note" style="text-align:center;margin:16px auto 0;max-width:760px;font-size:15px;line-height:1.8">
 <span class="ar">جرّب 48 ساعة مجانًا قبل ما تشتري · استرداد كامل قبل إرسال كود التفعيل · <a href="/policies">الشروط وسياسة الاسترداد</a></span>
@@ -190,9 +190,9 @@
 <div class="card" style="display:flex;flex-direction:column;gap:14px">
 <h3 style="margin:0;font-size:20px"><span class="ar">التشغيل في 3 خطوات</span><span class="en">Run it in 3 steps</span></h3>
 <ol style="margin:0;padding-inline-start:22px;color:#c4ccd4;line-height:1.9;font-size:16px">
-<li><span class="ar">نزّل ملف النسخة التجريبية من الزرار اللي فوق.</span><span class="en">Download the trial file with the button above.</span></li>
-<li><span class="ar">فك الضغط في أي فولدر على جهازك.</span><span class="en">Unzip it into any folder on your computer.</span></li>
-<li><span class="ar">افتح TACTICORE — البرنامج بيفتح في متصفح كروم وبيشتغل على طول.</span><span class="en">Open TACTICORE — it opens in Chrome and starts right away.</span></li>
+<li><span class="ar">نزّل الملف وفك الضغط في أي فولدر على جهازك.</span><span class="en">Download the file and unzip it into any folder.</span></li>
+<li><span class="ar">اضغط على ملف Install أو Setup وكمّل التسطيب.</span><span class="en">Run the Install / Setup file and finish the setup.</span></li>
+<li><span class="ar">هتلاقي أيقونة TACTICORE على الديسكتوب — افتح البرنامج منها بالاسم.</span><span class="en">A TACTICORE shortcut appears on your Desktop — open the program from it.</span></li>
 </ol>
 <a class="btn btn-o" id="dlHelp" href="#" target="_blank" rel="noopener" style="align-self:flex-start"><span class="ar">محتاج مساعدة في التشغيل؟ كلّمنا على واتساب</span><span class="en">Need help getting it running? Message us on WhatsApp</span></a>
 </div>
@@ -305,10 +305,14 @@
 </div>
 <div class="two">
 <div class="fld"><label for="fEmail"><span class="ar">البريد الإلكتروني (اختياري)</span><span class="en">Email (optional)</span></label><input id="fEmail" type="email" dir="ltr" autocomplete="email"></div>
-<div class="fld"><label for="fCountry"><span class="ar">الدولة</span><span class="en">Country</span></label>
-<select id="fCountry"><option value="EG">مصر / Egypt</option><option value="OTHER">أخرى / Other</option></select></div>
+<div class="fld"><label><span class="ar">مكان الدفع</span><span class="en">Where are you paying from?</span></label>
+<div class="pay" role="radiogroup" style="margin-top:2px">
+<label><input type="radio" name="where" value="EG" checked> <span class="ar">داخل مصر</span><span class="en">Inside Egypt</span></label>
+<label><input type="radio" name="where" value="OTHER"> <span class="ar">خارج مصر</span><span class="en">Outside Egypt</span></label>
+</div></div>
 </div>
 <div class="sum"><span><span class="ar">الإجمالي</span><span class="en">Total</span></span><b id="sumPrice"></b></div>
+<p class="note" id="payHint" style="margin:-6px 0 12px;font-size:14px;line-height:1.7"></p>
 <p class="note" style="margin:-6px 0 14px;font-size:14px;line-height:1.7"><span class="ar">استرداد كامل قبل إرسال كود التفعيل · <a href="/policies" target="_blank" rel="noopener">الشروط</a></span><span class="en">Full refund until the activation code is sent · <a href="/policies" target="_blank" rel="noopener">terms</a></span></p>
 <div class="err" id="e1"></div>
 <button class="btn btn-l" style="width:100%" type="submit"><span class="ar">متابعة للدفع</span><span class="en">Continue to payment</span></button>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TACTICORE — أول 5 دقايق</title>
-<meta name="description" content="أول خمس دقايق مع TACTICORE: افتح اللقطة، عيّر الملعب، وحرّك لاعب — ثلاث خطوات من الوصول لحد أول تحليل جاهز.">
+<meta name="description" content="أول خمس دقايق مع TACTICORE: افتح اللقطة، عيّر الملعب تلقائيًا، وجرّب الأدوات — ثلاث خطوات من الوصول لحد أول تحليل جاهز.">
 <link rel="icon" href="assets/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;800&family=Saira:ital,wght@1,700;1,800&display=swap" rel="stylesheet">
@@ -27,6 +27,10 @@
 .f5-tip span{color:#a9b3bc;font-size:14px;line-height:1.7}
 .f5-tools{margin:6px 0 30px}
 .f5-tools h3{font-size:19px;font-weight:800;margin:0 0 12px}
+.f5-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.f5-list li{padding:9px 14px;border:1px solid #2c353f;border-radius:12px;background:#0d1319}
+.f5-list b{display:block;font-size:16px;font-weight:700;color:#e8eef3}
+.f5-list span{display:block;margin-top:3px;font-size:13px;color:var(--mut);direction:ltr;text-align:right}
 .f5-chips{display:flex;flex-wrap:wrap;gap:10px}
 .f5-chip{border:1px solid #2c353f;border-radius:999px;padding:9px 16px;font-weight:700;font-size:15px;color:#e8eef3;background:#0d1319}
 .f5-cta{text-align:center;padding:34px 24px}
@@ -42,6 +46,7 @@
 .f5-num{width:44px;height:44px;font-size:20px;border-radius:12px}
 .f5-step h2{font-size:22px}
 .f5-step p{font-size:16px}
+.f5-list b{font-size:15px}
 .card{padding:20px}
 .f5-cta .row .btn{width:100%}
 }
@@ -60,8 +65,8 @@
     <span class="f5-eyebrow">ابدأ من هنا · START HERE</span>
     <h1>أول <em>5 دقايق</em> مع TACTICORE</h1>
     <div class="f5-en">Your first five minutes with TACTICORE</div>
-    <p class="f5-lead">من أول لقطة لحد ما تحرّك لاعب وتشرح الفكرة — ثلاث خطوات بس.</p>
-    <div class="f5-en">From your first clip to moving a player and making the point — three steps.</div>
+    <p class="f5-lead">من أول لقطة لحد ما تطلع شرح جاهز — ثلاث خطوات بس.</p>
+    <div class="f5-en">From your first clip to a finished explanation — three steps.</div>
   </div>
 
   <div class="f5-steps">
@@ -83,22 +88,30 @@
       <div>
         <h2>عيّر الملعب</h2>
         <div class="f5-en">Calibrate the pitch</div>
-        <p>اختار أداة التعيير، وحدّد أربع نقاط على خطوط الملعب. بعد كده كل مسافة بتحسبها بتطلع بالمتر الحقيقي.</p>
-        <div class="f5-en">Pick the calibration tool and mark four points on the pitch lines. Every distance you measure after that comes out in real metres.</div>
-        <div class="f5-tip"><b>نصيحة</b><span>نقطتين على خط المرمى ونقطتين على خط منطقة الجزاء تكفي — دقة التعيير هي دقة كل المسافات بعدها.</span></div>
-        <div class="f5-en">Tip: two points on the goal line and two on the box line are enough — the calibration sets the accuracy of every distance after it.</div>
+        <p>المعايرة التلقائية بالذكاء الاصطناعي هي الطريقة الأساسية: البرنامج بيقرأ خطوط الملعب من اللقطة ويعيّرها لوحده، وكل مسافة بعد كده بتطلع بالمتر الحقيقي.</p>
+        <div class="f5-en">Automatic AI calibration is the main way: the app reads the pitch lines from your clip and calibrates itself, and every distance after that comes out in real metres.</div>
+        <p style="font-size:16px;color:#9aa5b0">ولو حبيت، في كمان معايرة يدوية بتحدد فيها النقاط بإيدك.</p>
+        <div class="f5-en">If you prefer, there is manual calibration too, where you mark the points by hand.</div>
+        <div class="f5-tip"><b>نصيحة</b><span>دقة المعايرة هي دقة كل المسافات بعدها — بصّة واحدة على خطوط الملعب قبل ما تبدأ تقيس تكفي.</span></div>
+        <div class="f5-en">Tip: calibration accuracy sets the accuracy of every distance after it — one glance at the pitch lines before you measure is enough.</div>
       </div>
     </div>
 
     <div class="card f5-step">
       <div class="f5-num">3</div>
       <div>
-        <h2>حرّك لاعب وشوف الفرق</h2>
-        <div class="f5-en">Move a player and see the gap</div>
-        <p>اختار تحريك اللاعب، اسحب اللاعب لمكانه الصح، وخط التسلل والمسافة بيتحدّثوا معاك في نفس اللحظة. ده اللي بيخلّي اللقطة تشرح نفسها بدل الكلام.</p>
-        <div class="f5-en">Pick move player, drag the player to where he should be, and the offside line and distance update with you as you move. That is what makes the clip explain itself.</div>
-        <div class="f5-tip"><b>نصيحة</b><span>حرّك المدافع خطوة واحدة بس، وشوف المساحة اللي اتفتحت — أوضح من أي تعليق.</span></div>
-        <div class="f5-en">Tip: move the defender one step and watch the space open up — clearer than any commentary.</div>
+        <h2>جرّب الأدوات</h2>
+        <div class="f5-en">Try the tools</div>
+        <p>بعد المعايرة كل أداة بتشتغل على اللقطة. جرّب كام أداة ورا بعض، وسيب اللقطة تشرح نفسها بدل الكلام.</p>
+        <div class="f5-en">After calibration every tool works on the clip. Try a few in a row and let the clip explain itself.</div>
+        <ul class="f5-list">
+          <li><b>حرّك اللاعب من مكانه</b><span>Move a player from his place</span></li>
+          <li><b>قِس المسافة بين لاعبين</b><span>Measure the distance between two players</span></li>
+          <li><b>اعمل وسم للاعب وتابع حركته</b><span>Tag a player and follow his movement</span></li>
+          <li><b>اعمل زووم على اللاعب</b><span>Zoom on a player</span></li>
+          <li><b>المنظر العلوي</b><span>Top view</span></li>
+          <li><b>ثلاثي الأبعاد</b><span>3D pitch</span></li>
+        </ul>
       </div>
     </div>
 
@@ -108,8 +121,8 @@
     <h3>بعد كده، في ثانية</h3>
     <div class="f5-en">Then, in a second</div>
     <div class="f5-chips">
-      <span class="f5-chip">خط التسلل</span>
       <span class="f5-chip">المسافة</span>
+      <span class="f5-chip">الوسم</span>
       <span class="f5-chip">الزووم</span>
       <span class="f5-chip">المنظر العلوي</span>
       <span class="f5-chip">3D</span>

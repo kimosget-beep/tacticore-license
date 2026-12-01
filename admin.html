@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>TACTICORE — لوحة التحكم</title>
+<link rel="icon" href="assets/icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Saira:ital,wght@1,700;1,800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+[hidden]{display:none!important}
+body{padding-bottom:60px}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.bar .sp{flex:1}
+.bar b.sx{font-size:22px;color:#fff}.bar b.sx i{color:var(--lime);font-style:inherit}
+.box{max-width:1100px;margin:0 auto;padding:24px 20px}
+#login{max-width:380px;margin:60px auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+.kpis .card{padding:16px;text-align:center}.kpis b{display:block;font-size:28px;color:#fff}.kpis span{color:var(--mut2);font-size:13px}
+.tabs,.sect{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button,.sect button{background:transparent;border:1px solid #2c353f;color:#fff;border-radius:999px;padding:8px 18px;font:inherit;cursor:pointer}
+.tabs button.on,.sect button.on{background:var(--lime);color:#05070a;border-color:var(--lime);font-weight:800}
+.ord{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:center;margin-bottom:10px;padding:16px}
+.ord .det{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:18px;border-top:1px solid var(--line);padding-top:14px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}.kv span:nth-child(odd){color:var(--mut2)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.acts .btn{font-size:14px;padding:8px 14px}
+.st{font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;border:1px solid #2c353f;color:#c4ccd4}
+.st.pending{color:#ffd24a;border-color:#6b5a1f}.st.paid{color:var(--lime);border-color:#3f5f10}.st.activated{color:#6ee7ff;border-color:#1f5a66}.st.rejected{color:#ff8a8a;border-color:#6b2a2a}
+#rc img{max-width:100%;border-radius:10px}
+#search{width:100%;margin-bottom:12px;background:#05070a;border:1px solid #2c353f;color:#fff;border-radius:10px;padding:12px 14px;font:inherit}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.pc .prev{min-height:50px}
+.pr{font-size:26px;font-weight:900;color:#fff}
+@media(max-width:700px){.ord{grid-template-columns:1fr}.ord .det{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b class="sx">TACTI<i>CORE</i></b><span class="note">لوحة التحكم</span>
+  <span class="sp"></span>
+  <span class="note" id="who"></span>
+  <button class="btn btn-o" id="logout" type="button" hidden style="padding:8px 16px;font-size:14px">خروج</button>
+</div>
+
+<div class="box">
+  <p class="note" id="demoNote" hidden>وضع تجربة: الطلبات محفوظة في المتصفح فقط.</p>
+
+  <form id="login" class="card" hidden>
+    <h3 style="margin-bottom:14px">تسجيل الدخول</h3>
+    <div class="fld"><label for="lEmail">الإيميل</label><input id="lEmail" type="email" dir="ltr" autocomplete="username" required></div>
+    <div class="fld"><label for="lPass">كلمة المرور</label><input id="lPass" type="password" dir="ltr" autocomplete="current-password" required></div>
+    <p class="err" id="lErr"></p>
+    <button class="btn btn-l" type="submit" style="width:100%">دخول</button>
+  </form>
+
+  <div id="panel" hidden>
+    <div class="sect" id="sect">
+      <button type="button" data-s="orders" class="on">الطلبات</button>
+      <button type="button" data-s="licenses">التراخيص</button>
+      <button type="button" data-s="prices">الأسعار</button>
+    </div>
+
+    <div id="ordersView">
+      <div class="kpis">
+        <div class="card"><b id="kNew">0</b><span>جديد</span></div>
+        <div class="card"><b id="kPaid">0</b><span>مدفوع</span></div>
+        <div class="card"><b id="kAct">0</b><span>متفعّل</span></div>
+        <div class="card"><b id="kRev">0</b><span>الإيراد (جنيه)</span></div>
+      </div>
+      <div class="tabs" id="tabs">
+        <button type="button" data-f="pending" class="on">جديد</button>
+        <button type="button" data-f="paid">مدفوع</button>
+        <button type="button" data-f="activated">متفعّل</button>
+        <button type="button" data-f="rejected">مرفوض</button>
+        <button type="button" data-f="all">الكل</button>
+      </div>
+      <input id="search" type="search" placeholder="بحث بالاسم أو الموبايل أو رقم الطلب">
+      <div id="list"></div>
+    </div>
+
+    <div id="licView" hidden>
+      <div id="licConnect" class="card" style="max-width:420px">
+        <p class="note">اكتب باسورد لوحة التراخيص (مرة واحدة في الجلسة).</p>
+        <div class="fld"><label for="licPass">باسورد التراخيص</label><input id="licPass" type="password" dir="ltr" autocomplete="off"></div>
+        <p class="err" id="licErr"></p>
+        <button class="btn btn-l" id="licConnBtn" type="button">اتصال</button>
+      </div>
+      <div id="licPanel" hidden>
+        <div class="bar" style="border:0;padding:0 0 12px;background:none">
+          <b id="licCount">0 كود</b><span class="sp"></span>
+          <button class="btn btn-o" id="licRefresh" type="button" style="padding:8px 16px;font-size:14px">تحديث</button>
+          <button class="btn btn-o" id="licDisc" type="button" style="padding:8px 16px;font-size:14px">قطع الاتصال</button>
+        </div>
+        <div id="licList"></div>
+      </div>
+    </div>
+
+    <div id="pricesView" hidden>
+      <div class="pgrid" id="priceGrid"></div>
+      <div style="margin-top:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <button class="btn btn-l" id="savePrices" type="button">حفظ الأسعار</button><span class="note" id="priceMsg"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

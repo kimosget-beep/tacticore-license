@@ -82,7 +82,8 @@
   // ---------- auth ----------
   async function start() {
     if (!LIVE) { $('#demoNote').hidden = false; $('#panel').hidden = false; return load(); }
-    const { data } = await sb.auth.getSession();
+    let data = { session: null };
+    try { data = (await sb.auth.getSession()).data || data; } catch (e) { try { await sb.auth.signOut(); } catch (e2) {} }
     if (data.session) { $('#who').textContent = data.session.user.email; $('#logout').hidden = false; $('#panel').hidden = false; load();
       sb.channel('orders').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, load).subscribe(); }
     else $('#login').hidden = false;
@@ -191,5 +192,5 @@
     if (btn) { btn.disabled = false; btn.textContent = old; }
   }
 
-  start();
+  start().catch(() => { $('#login').hidden = false; });
 })();

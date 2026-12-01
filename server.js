@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const url = require('url');
+const { notifyOrder } = require('./order-alert');
 
 const PORT = process.env.PORT || 8799;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -333,6 +334,23 @@ const srv = http.createServer(async (req, res) => {
 
     if (req.method === 'OPTIONS') return json(res, 200, {});
     if (u.pathname === '/pubkey') return json(res, 200, { pub: pubJwk });
+
+    // Order alert: called by the Supabase database webhook on public.orders INSERT
+    if (u.pathname === '/order-alert' && req.method === 'POST') {
+      const secret = process.env.ORDER_ALERT_SECRET || '';
+      if (!secret || req.headers['x-alert-secret'] !== secret) return json(res, 401, { err: 'unauthorized' });
+      let payload = null;
+      try { payload = await body(req); } catch (e) { return json(res, 400, { err: 'bad json' }); }
+      const rec = (payload && payload.record) || payload || {};
+      try {
+        const out = await notifyOrder(rec);
+        console.log('order alert sent', rec.order_no || '', JSON.stringify(out));
+        return json(res, 200, { ok: true });
+      } catch (e) {
+        console.error('order alert failed:', e.message);
+        return json(res, 500, { ok: false, err: 'send failed' });
+      }
+    }
 
     // Client activation
     if (u.pathname === '/activate' && req.method === 'POST') {

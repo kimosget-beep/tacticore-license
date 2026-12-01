@@ -176,8 +176,11 @@
       $('#licGate').hidden = true; $('#licPanel').hidden = false;
       return licRender(r.data);
     }
-    if (r.status === 401) { setLicPass(''); return licGate(''); }
-    return licGate(r.status === 0 ? 'تعذّر الوصول لسيرفر التراخيص — جرّب تاني بعد شوية' : 'خطأ من السيرفر (' + r.status + ')');
+    // 401 = not signed in as an admin on the license server yet; 0 = the old
+    // server refused the request (no CORS for the auth header) or it is down.
+    // Both fall back to the panel password box.
+    if (r.status === 401 || r.status === 0) { setLicPass(''); return licGate(''); }
+    return licGate('خطأ من السيرفر (' + r.status + ')');
   }
 
   function licRender(d) {
@@ -236,7 +239,7 @@
     if (!p) return $('#licErr').textContent = 'اكتب الباسورد';
     setLicPass(p);
     const r = await licCall('/admin/list', null, true);
-    if (r.status !== 200) { setLicPass(''); return $('#licErr').textContent = 'الباسورد غلط'; }
+    if (r.status !== 200) { setLicPass(''); return $('#licErr').textContent = r.status === 401 ? 'الباسورد غلط' : 'تعذّر الاتصال بالسيرفر'; }
     $('#licPass').value = ''; licOpen();
   };
 

@@ -11,8 +11,8 @@ window.TC = {
 
   LICENSE_SERVER: 'https://tacticore-license.onrender.com',
 
-  DOWNLOAD_WINDOWS: 'https://github.com/kimosget-beep/tacticore-license/releases/download/trial-48h/TACTICORE-Windows-PUBLIC-TRIAL48H.zip',
-  DOWNLOAD_MAC: 'https://github.com/kimosget-beep/tacticore-license/releases/download/trial-48h/TACTICORE-Mac-PUBLIC-TRIAL48H.zip',
+  DOWNLOAD_WINDOWS: '',
+  DOWNLOAD_MAC: '',
   WINDOWS_INFO: 'Windows 10 / 11',
   MAC_INFO: 'macOS 12+',
 

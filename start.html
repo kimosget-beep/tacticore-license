@@ -38,6 +38,13 @@
 .f5-tools .f5-en{margin:0 0 12px}
 .f5-cta h2{font-size:28px;font-weight:900;margin:0 0 6px}
 .f5-cta .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.f5-video{max-width:860px;margin:0 auto 34px;padding:26px}
+.f5-video h2{font-size:28px;font-weight:900;margin:0 0 4px;text-align:center}
+.f5-video>.f5-en{text-align:center}
+.f5-video h3{font-size:19px;font-weight:800;margin:26px 0 4px}
+.f5-player{margin:18px 0 0}
+.f5-player video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+.f5-see{margin:12px 0 10px;padding:0 20px 0 0;color:#c4ccd4;font-size:16px;line-height:1.9}
 @media(max-width:640px){
 .f5{padding:22px 16px 60px}
 .f5-top h1{font-size:32px}
@@ -67,6 +74,22 @@
     <div class="f5-en">Your first five minutes with TACTICORE</div>
     <p class="f5-lead">من أول لقطة لحد ما تطلع شرح جاهز — أربع خطوات بس.</p>
     <div class="f5-en">From your first clip to a finished explanation — four steps.</div>
+  </div>
+
+  <div class="card f5-video">
+    <h2>شوف TACTICORE شغالة</h2>
+    <div class="f5-en">See TACTICORE in action</div>
+    <div class="video f5-player"><video controls playsinline preload="none" poster="assets/explainer-poster.jpg" aria-label="شرح TACTICORE / TACTICORE explainer video"><source src="assets/explainer.mp4" type="video/mp4"></video></div>
+    <h3>هتشوف إيه في الفيديو</h3>
+    <div class="f5-en">What you will see</div>
+    <ul class="f5-see">
+      <li>أوضاع التحليل الأربعة، من تحليل اللقطة للتحليل المباشر على الهواء</li>
+      <li>معايرة الملعب والتتبّع</li>
+      <li>أدوات الرسم: مسار الجري، اسم اللاعب، مجال الرؤية، والمساحة بين اللاعبين</li>
+      <li>التكبير وسرعة التشغيل وإعدادات كل أداة</li>
+      <li>اللوحة التكتيكية، ومشاركة الشاشة أو النافذة</li>
+    </ul>
+    <div class="f5-en">The four analysis modes, pitch calibration and tracking, drawing tools (run path, player tag, vision, area between players), zoom and speed, the tactics board and screen sharing.</div>
   </div>
 
   <div class="f5-steps">
@@ -157,3 +180,4 @@
 <script>try{var l=localStorage.getItem('tc_lang');if(l==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr'}}catch(e){}</script>
 </body>
 </html>
+

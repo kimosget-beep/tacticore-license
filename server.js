@@ -413,6 +413,29 @@ const srv = http.createServer(async (req, res) => {
 
       if (!t) {
         t = { firstSeen: now };
+        // Additive logging only: what the client itself sent. The license_trials_stamp
+        // trigger fills ip/ua/referer from this server's own Supabase call (Node's "node"
+        // user-agent and the Render egress IP), so those describe the server, not the user.
+        // These keys keep the client's own view. Nothing here can affect the trial.
+        try {
+          const h = req.headers || {};
+          const xf = String(h['x-forwarded-for'] || '').split(',')[0].trim();
+          const cua = String(h['user-agent'] || '');
+          const toolUa = /(^|[^a-z])(node|undici|curl|python|python-requests|wget|axios|okhttp|go-http-client|java|libwww)([^a-z]|$)/i.test(cua);
+          t.client = {
+            ip: xf || null,
+            ua: cua ? cua.slice(0, 300) : null,
+            origin: h.origin ? String(h.origin).slice(0, 200) : null,
+            referer: h.referer ? String(h.referer).slice(0, 200) : null,
+            lang: h['accept-language'] ? String(h['accept-language']).slice(0, 120) : null,
+            accept: h.accept ? String(h.accept).slice(0, 200) : null,
+            fetchSite: h['sec-fetch-site'] || null,
+            fetchMode: h['sec-fetch-mode'] || null,
+            fetchDest: h['sec-fetch-dest'] || null,
+            browser: /Mozilla\/5\.0/.test(cua) && !toolUa,
+            at: now
+          };
+        } catch (_) {}
         TRIALS[key] = t;
         await sbUpsertTrials();
       }

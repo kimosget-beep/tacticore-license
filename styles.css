@@ -31,10 +31,10 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(5,7,10,.92);backdrop
 .brand b{font-family:Saira,sans-serif;font-style:italic;font-weight:800;font-size:22px;color:#fff}
 .brand b i{color:var(--lime);font-style:inherit}
 .links{display:flex;flex-wrap:wrap;gap:4px 22px;font-weight:600;flex:1 1 auto}
-.links a{color:#c4ccd4}.links a:hover{color:#fff}
+.links a{color:#c4ccd4;flex:0 0 auto;white-space:nowrap}.links a:hover{color:#fff}
 .nav-r{display:flex;gap:8px;align-items:center}
 .lang{background:none;border:1px solid #2c353f;color:#c4ccd4;font-family:inherit;font-weight:700;font-size:14px;padding:9px 14px;border-radius:10px;cursor:pointer;min-height:44px}
-@media(max-width:820px){.links{order:3;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap;font-size:15px}.nav-r .btn{padding:10px 16px;font-size:15px}}
+@media(max-width:820px){.links{order:3;flex-basis:100%;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;font-size:15px;min-width:0;-webkit-overflow-scrolling:touch}.nav-r .btn{padding:10px 16px;font-size:15px}}
 /* hero */
 .hero{display:flex;flex-wrap:wrap;gap:44px;align-items:center;padding:64px 20px 40px;max-width:1240px;margin:0 auto}
 .hero-t{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:20px}

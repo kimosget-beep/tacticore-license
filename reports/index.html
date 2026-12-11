@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تقارير المباريات — Reports | TACTICORE</title>
+<meta name="description" content="أرشيف تقارير TACTICORE: تقرير فني كامل لكل مباراة بصيغة PDF — الأهداف، أرقام المباراة، وبطاقات تقييم اللاعبين. TACTICORE match reports archive.">
+<meta property="og:title" content="تقارير المباريات | TACTICORE">
+<meta property="og:description" content="تقرير فني كامل لكل مباراة بصيغة PDF: الأهداف، أرقام المباراة، وبطاقات تقييم اللاعبين.">
+<meta property="og:image" content="https://tacticoreapp.com/assets/og-image.jpg">
+<meta property="og:url" content="https://tacticoreapp.com/reports/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TACTICORE">
+<meta property="og:locale" content="ar_EG">
+<link rel="canonical" href="https://tacticoreapp.com/reports/">
+<link rel="icon" href="/assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;800&family=Saira:ital,wght@1,700;1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<style>
+.rp{max-width:1060px;margin:0 auto;padding:44px 20px 84px}
+.rp-hd{position:relative;display:flex;flex-direction:column;gap:16px;margin:0 0 24px}
+.rp-hd h1{font-size:48px;font-weight:900;line-height:1.12;margin:0;letter-spacing:-.5px}
+.rp-hd .lead{font-size:18px;line-height:1.95;color:var(--mut);max-width:740px;margin:0}
+.rp-note{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;color:#a9b4bf;border:1px solid var(--line2);border-radius:14px;padding:14px 18px;background:var(--bg2);margin:0 0 30px;line-height:1.8}
+.rp-note svg{width:18px;height:18px;flex:none;margin-top:3px;color:var(--lime)}
+.rp-note b{color:#dbe3ea;font-weight:700}
+.rp-cin{margin:0 0 34px}
+.rp-cin .t{font-size:13px;font-weight:800;color:var(--lime);letter-spacing:.2px;margin:0 0 10px}
+.rp-cin ul{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0}
+.rp-cin li{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#c4ccd4;border:1px solid var(--line);border-radius:999px;padding:8px 15px;background:var(--card)}
+.rp-cin li i{width:6px;height:6px;border-radius:50%;background:var(--lime);flex:none}
+.rp-sec{display:flex;align-items:center;gap:16px;margin:0 0 18px}
+.rp-sec h2{font-size:20px;font-weight:800;color:#fff;margin:0;white-space:nowrap}
+.rp-sec i{flex:1 1 auto;height:1px;background:var(--line)}
+.rp-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.rp-item{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:24px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 26px;transition:border-color .15s,background .15s}
+.rp-item::before{content:'';position:absolute;inset-inline-start:0;top:18px;bottom:18px;width:3px;border-radius:3px;background:transparent;transition:background .15s}
+.rp-item:hover{border-color:#2f3d20;background:#0e1410}
+.rp-item:hover::before{background:var(--lime)}
+.rp-date{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:84px;padding:14px 12px;border-radius:15px;background:#0b1009;border:1px solid #2a3a1a}
+.rp-date b{font-family:Saira,system-ui,sans-serif;font-style:italic;font-weight:800;font-size:32px;line-height:1;color:var(--lime)}
+.rp-date span{font-size:12px;color:var(--mut2);margin-top:6px;white-space:nowrap}
+.rp-main{min-width:0}
+.rp-main h3{font-size:23px;font-weight:800;margin:0 0 6px;color:#fff;line-height:1.35}
+.rp-main h3 em{color:var(--lime);font-style:normal;font-weight:700;margin:0 9px;font-size:18px;vertical-align:1px}
+.rp-sub{margin:0;color:var(--mut);font-size:15.5px;line-height:1.7}
+.rp-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rp-meta span{font-size:12.5px;font-weight:700;color:#b7c0c9;border:1px solid #2c353f;border-radius:999px;padding:3px 11px;white-space:nowrap}
+.rp-meta span.sc{color:var(--gold);border-color:#5a4510;background:#2a2108}
+.rp-btn{min-height:46px;padding:12px 22px;font-size:15px;white-space:nowrap;gap:8px}
+.rp-btn svg{width:17px;height:17px;flex:none}
+.rp-foot{margin-top:32px;font-size:14px;color:var(--mut2);line-height:1.9}
+.rp-foot a{color:var(--lime)}
+@media(max-width:760px){
+.rp{padding:28px 16px 64px}
+.rp-hd h1{font-size:34px}
+.rp-hd .lead{font-size:16px;line-height:1.85}
+.rp-cin li{font-size:13px;padding:7px 13px}
+.rp-item{grid-template-columns:auto 1fr;gap:16px;padding:16px}
+.rp-btn{grid-column:1/-1;width:100%}
+.rp-main h3{font-size:19.5px}
+.rp-date{min-width:72px;padding:11px 9px}
+.rp-date b{font-size:28px}
+}
+</style>
+</head>
+<body>
+<header class="top"><nav class="nav" aria-label="Main">
+<a href="/index.html" class="brand"><img src="/assets/icon.png" alt=""><b dir="ltr">TACTI<i>CORE</i></b></a>
+<div class="links"></div>
+<div class="nav-r"><a class="btn btn-o" href="/index.html" style="padding:10px 18px;font-size:15px;min-height:42px">الرئيسية</a></div>
+</nav></header>
+
+<div class="rp">
+
+<div class="rp-hd">
+<span class="pill">أرشيف التقارير</span>
+<h1>تقارير المباريات</h1>
+<p class="lead">تقرير فني كامل لكل مباراة، من إنتاج TACTICORE: الأهداف، أرقام المباراة، وتقييم كل لاعب في الفريقين. كل تقرير ملف PDF، وكل تقرير ينشر هنا يبقى محفوظًا في الأرشيف.</p>
+</div>
+
+<div class="rp-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg><span>اضغط «تحميل التقرير» وينزل الملف على جهازك على طول.</span></div>
+
+<div class="rp-cin">
+<p class="t">داخل كل تقرير</p>
+<ul>
+<li><i></i>الأهداف ومسار المباراة</li>
+<li><i></i>أرقام الفريقين ومقارنتها</li>
+<li><i></i>بطاقة تقييم لكل لاعب</li>
+<li><i></i>الأفضل في كل رقم</li>
+</ul>
+</div>
+
+<div class="rp-sec"><h2>كل التقارير</h2><i></i></div>
+
+<ol class="rp-list">
+<!-- INSERT THE NEWEST REPORT DIRECTLY BELOW THIS LINE (newest first) -->
+<li class="rp-item">
+  <div class="rp-date"><b>10</b><span>ديسمبر 2026</span></div>
+  <div class="rp-main">
+    <h3>الأهلي <em>×</em> غزل المحلة</h3>
+    <p class="rp-sub">الدوري المصري الممتاز · الجولة العاشرة · استاد غزل المحلة، المحلة الكبرى</p>
+    <div class="rp-meta">
+      <span class="sc">النتيجة <bdi dir="ltr">2 – 1</bdi> للأهلي</span>
+      <span>19 صفحة</span>
+      <span>3.6 ميجابايت</span>
+      <span dir="ltr">PDF</span>
+    </div>
+  </div>
+  <a class="btn btn-l rp-btn" href="egyptian-premier-ahly-mahalla-2026-12-10.pdf" download="TACTICORE-Ahly-Mahalla-Report-2026-12-10.pdf">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>
+    تحميل التقرير
+  </a>
+</li>
+</ol>
+
+<p class="rp-foot">التقارير من إعداد فريق TACTICORE اعتمادًا على بيانات المباراة. للاستفسار أو طلب تقرير مباراة معيّنة: <a href="mailto:support@tacticoreapp.com" dir="ltr">support@tacticoreapp.com</a></p>
+
+</div>
+
+<footer>
+<div class="wrap">
+<img src="/assets/logo.png" alt="TACTICORE — Football Analysis Platform" style="width:240px;height:auto">
+<div class="fl">
+<a href="/policies.html">الشروط وسياسة الاسترداد</a>
+<a href="/press.html">صحافة</a>
+<a href="/index.html">الرئيسية</a>
+<a href="https://www.youtube.com/@tacticoreapp" target="_blank" rel="noopener">يوتيوب</a>
+<a href="https://www.instagram.com/tacticoreapp" target="_blank" rel="noopener">إنستجرام</a>
+<a href="https://x.com/tacticoreapp" target="_blank" rel="noopener">إكس</a>
+<a href="https://www.tiktok.com/@tacticoreapp" target="_blank" rel="noopener">تيك توك</a>
+<a href="https://t.me/tacticoreapp" target="_blank" rel="noopener">تيليجرام</a>
+<a href="https://www.facebook.com/profile.php?id=61596752085276" target="_blank" rel="noopener">فيسبوك</a>
+</div>
+<small>© 2026 TACTICORE. جميع الحقوق محفوظة.</small>
+</div>
+</footer>
+</body>
+</html>

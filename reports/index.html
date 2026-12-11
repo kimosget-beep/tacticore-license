@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>تقارير المباريات — Reports | TACTICORE</title>
+<title>تقارير المباريات — Match Reports | TACTICORE</title>
 <meta name="description" content="أرشيف تقارير TACTICORE: تقرير فني كامل لكل مباراة بصيغة PDF — الأهداف، أرقام المباراة، وبطاقات تقييم اللاعبين. TACTICORE match reports archive.">
 <meta property="og:title" content="تقارير المباريات | TACTICORE">
 <meta property="og:description" content="تقرير فني كامل لكل مباراة بصيغة PDF: الأهداف، أرقام المباراة، وبطاقات تقييم اللاعبين.">
@@ -16,6 +16,16 @@
 <link rel="icon" href="/assets/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;800&family=Saira:ital,wght@1,700;1,800&display=swap" rel="stylesheet">
+<script>
+(function(){try{
+ var LANGS=['ar','en','es','pt'], q=null, s=null;
+ try{q=new URLSearchParams(location.search).get('lang');}catch(e){}
+ try{s=localStorage.getItem('tc_lang');}catch(e){}
+ var l=LANGS.indexOf(q)>=0?q:(LANGS.indexOf(s)>=0?s:'ar');
+ document.documentElement.lang=l;
+ document.documentElement.dir=(l==='ar')?'rtl':'ltr';
+}catch(e){}})();
+</script>
 <link rel="stylesheet" href="/styles.css">
 <style>
 .rp{max-width:1060px;margin:0 auto;padding:44px 20px 84px}
@@ -24,7 +34,6 @@
 .rp-hd .lead{font-size:18px;line-height:1.95;color:var(--mut);max-width:740px;margin:0}
 .rp-note{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;color:#a9b4bf;border:1px solid var(--line2);border-radius:14px;padding:14px 18px;background:var(--bg2);margin:0 0 30px;line-height:1.8}
 .rp-note svg{width:18px;height:18px;flex:none;margin-top:3px;color:var(--lime)}
-.rp-note b{color:#dbe3ea;font-weight:700}
 .rp-cin{margin:0 0 34px}
 .rp-cin .t{font-size:13px;font-weight:800;color:var(--lime);letter-spacing:.2px;margin:0 0 10px}
 .rp-cin ul{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0}
@@ -40,7 +49,7 @@
 .rp-item:hover::before{background:var(--lime)}
 .rp-date{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:84px;padding:14px 12px;border-radius:15px;background:#0b1009;border:1px solid #2a3a1a}
 .rp-date b{font-family:Saira,system-ui,sans-serif;font-style:italic;font-weight:800;font-size:32px;line-height:1;color:var(--lime)}
-.rp-date span{font-size:12px;color:var(--mut2);margin-top:6px;white-space:nowrap}
+.rp-date span{font-size:12px;color:var(--mut2);margin-top:6px;white-space:nowrap;text-align:center}
 .rp-main{min-width:0}
 .rp-main h3{font-size:23px;font-weight:800;margin:0 0 6px;color:#fff;line-height:1.35}
 .rp-main h3 em{color:var(--lime);font-style:normal;font-weight:700;margin:0 9px;font-size:18px;vertical-align:1px}
@@ -69,53 +78,53 @@
 <header class="top"><nav class="nav" aria-label="Main">
 <a href="/index.html" class="brand"><img src="/assets/icon.png" alt=""><b dir="ltr">TACTI<i>CORE</i></b></a>
 <div class="links"></div>
-<div class="nav-r"><a class="btn btn-o" href="/index.html" style="padding:10px 18px;font-size:15px;min-height:42px">الرئيسية</a></div>
+<div class="nav-r"><select class="lang" id="langSel" aria-label="Language"><option value="ar">العربية</option><option value="en">English</option><option value="es">Español</option><option value="pt">Português</option></select><a class="btn btn-o" href="/index.html" style="padding:10px 18px;font-size:15px;min-height:42px"><span class="ar">الرئيسية</span><span class="en">Home</span></a></div>
 </nav></header>
 
 <div class="rp">
 
 <div class="rp-hd">
-<span class="pill">أرشيف التقارير</span>
-<h1>تقارير المباريات</h1>
-<p class="lead">تقرير فني كامل لكل مباراة، من إنتاج TACTICORE: الأهداف، أرقام المباراة، وتقييم كل لاعب في الفريقين. كل تقرير ملف PDF، وكل تقرير ينشر هنا يبقى محفوظًا في الأرشيف.</p>
+<span class="pill"><span class="ar">أرشيف التقارير</span><span class="en">Reports archive</span></span>
+<h1><span class="ar">تقارير المباريات</span><span class="en">Match reports</span></h1>
+<p class="lead"><span class="ar">تقرير فني كامل لكل مباراة، من إنتاج TACTICORE: الأهداف، أرقام المباراة، وتقييم كل لاعب في الفريقين. كل تقرير ملف PDF، وكل تقرير ينشر هنا يبقى محفوظًا في الأرشيف.</span><span class="en">A full technical report on each match, produced by TACTICORE: the goals, the match numbers, and a rating for every player on both teams. Every report is a PDF file, and every report published here stays in the archive.</span></p>
 </div>
 
-<div class="rp-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg><span>اضغط «تحميل التقرير» وينزل الملف على جهازك على طول.</span></div>
+<div class="rp-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg><span><span class="ar">اضغط «تحميل التقرير» وينزل الملف على جهازك على طول.</span><span class="en">Tap «Download report» and the file comes down to your device.</span></span></div>
 
 <div class="rp-cin">
-<p class="t">داخل كل تقرير</p>
+<p class="t"><span class="ar">داخل كل تقرير</span><span class="en">Inside every report</span></p>
 <ul>
-<li><i></i>الأهداف ومسار المباراة</li>
-<li><i></i>أرقام الفريقين ومقارنتها</li>
-<li><i></i>بطاقة تقييم لكل لاعب</li>
-<li><i></i>الأفضل في كل رقم</li>
+<li><i></i><span class="ar">الأهداف ومسار المباراة</span><span class="en">Goals and the run of the match</span></li>
+<li><i></i><span class="ar">أرقام الفريقين ومقارنتها</span><span class="en">Both teams' numbers, side by side</span></li>
+<li><i></i><span class="ar">بطاقة تقييم لكل لاعب</span><span class="en">A rating card for every player</span></li>
+<li><i></i><span class="ar">الأفضل في كل رقم</span><span class="en">The best in each number</span></li>
 </ul>
 </div>
 
-<div class="rp-sec"><h2>كل التقارير</h2><i></i></div>
+<div class="rp-sec"><h2><span class="ar">كل التقارير</span><span class="en">All reports</span></h2><i></i></div>
 
 <ol class="rp-list">
 <!-- INSERT THE NEWEST REPORT DIRECTLY BELOW THIS LINE (newest first) -->
 <li class="rp-item">
-  <div class="rp-date"><b>10</b><span>ديسمبر 2026</span></div>
+  <div class="rp-date"><b>10</b><span><span class="ar">ديسمبر 2026</span><span class="en">December 2026</span></span></div>
   <div class="rp-main">
-    <h3>الأهلي <em>×</em> غزل المحلة</h3>
-    <p class="rp-sub">الدوري المصري الممتاز · الجولة العاشرة · استاد غزل المحلة، المحلة الكبرى</p>
+    <h3><span class="ar">الأهلي <em>×</em> غزل المحلة</span><span class="en">Al Ahly <em>×</em> Ghazl El Mahalla</span></h3>
+    <p class="rp-sub"><span class="ar">الدوري المصري الممتاز · الجولة العاشرة · استاد غزل المحلة، المحلة الكبرى</span><span class="en">Egyptian Premier League · Round 10 · Ghazl El Mahalla Stadium, El Mahalla El Kubra</span></p>
     <div class="rp-meta">
-      <span class="sc">النتيجة <bdi dir="ltr">2 – 1</bdi> للأهلي</span>
-      <span>19 صفحة</span>
-      <span>3.6 ميجابايت</span>
+      <span class="sc"><span class="ar">النتيجة <bdi dir="ltr">2 – 1</bdi> للأهلي</span><span class="en">Result 2 – 1 to Al Ahly</span></span>
+      <span><span class="ar">19 صفحة</span><span class="en">19 pages</span></span>
+      <span><span class="ar">3.6 ميجابايت</span><span class="en">3.6 MB</span></span>
       <span dir="ltr">PDF</span>
     </div>
   </div>
   <a class="btn btn-l rp-btn" href="egyptian-premier-ahly-mahalla-2026-12-10.pdf" download="TACTICORE-Ahly-Mahalla-Report-2026-12-10.pdf">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>
-    تحميل التقرير
+    <span class="ar">تحميل التقرير</span><span class="en">Download report</span>
   </a>
 </li>
 </ol>
 
-<p class="rp-foot">التقارير من إعداد فريق TACTICORE اعتمادًا على بيانات المباراة. للاستفسار أو طلب تقرير مباراة معيّنة: <a href="mailto:support@tacticoreapp.com" dir="ltr">support@tacticoreapp.com</a></p>
+<p class="rp-foot"><span class="ar">التقارير من إعداد فريق TACTICORE اعتمادًا على بيانات المباراة. للاستفسار أو طلب تقرير مباراة معيّنة: <a href="mailto:support@tacticoreapp.com" dir="ltr">support@tacticoreapp.com</a></span><span class="en">The reports are prepared by the TACTICORE team from the match data. For a question, or to request a report on a specific match: <a href="mailto:support@tacticoreapp.com" dir="ltr">support@tacticoreapp.com</a></span></p>
 
 </div>
 
@@ -123,18 +132,16 @@
 <div class="wrap">
 <img src="/assets/logo.png" alt="TACTICORE — Football Analysis Platform" style="width:240px;height:auto">
 <div class="fl">
-<a href="/policies.html">الشروط وسياسة الاسترداد</a>
-<a href="/press.html">صحافة</a>
-<a href="/index.html">الرئيسية</a>
-<a href="https://www.youtube.com/@tacticoreapp" target="_blank" rel="noopener">يوتيوب</a>
-<a href="https://www.instagram.com/tacticoreapp" target="_blank" rel="noopener">إنستجرام</a>
-<a href="https://x.com/tacticoreapp" target="_blank" rel="noopener">إكس</a>
-<a href="https://www.tiktok.com/@tacticoreapp" target="_blank" rel="noopener">تيك توك</a>
-<a href="https://t.me/tacticoreapp" target="_blank" rel="noopener">تيليجرام</a>
-<a href="https://www.facebook.com/profile.php?id=61596752085276" target="_blank" rel="noopener">فيسبوك</a>
+<a href="/reports/"><span class="ar">التقارير</span><span class="en">Reports</span></a>
+<a href="/privacy/"><span class="ar">الخصوصية</span><span class="en">Privacy</span></a>
+<a href="/policies.html"><span class="ar">الشروط وسياسة الاسترداد</span><span class="en">Terms &amp; refunds</span></a>
+<a href="/press.html"><span class="ar">صحافة</span><span class="en">Press</span></a>
+<a href="/index.html"><span class="ar">الرئيسية</span><span class="en">Home</span></a>
+<a href="https://t.me/tacticoreapp" target="_blank" rel="noopener"><span class="ar">تيليجرام</span><span class="en">Telegram</span></a>
 </div>
-<small>© 2026 TACTICORE. جميع الحقوق محفوظة.</small>
+<small>© 2026 TACTICORE. <span class="ar">جميع الحقوق محفوظة.</span><span class="en">All rights reserved.</span></small>
 </div>
 </footer>
+<script src="/i18n.js"></script>
 </body>
 </html>

@@ -8,10 +8,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Inter:wght@400;700&family=Saira:ital,wght@1,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <style>.doc{max-width:820px;margin:0 auto;padding:40px 20px 80px}.doc h2{font-size:28px;margin:34px 0 10px}.doc p,.doc li{color:#c4ccd4}</style>
+<script src="i18n.js"></script>
 </head>
 <body>
 <header class="top"><nav class="nav"><a href="index.html" class="brand"><img src="assets/icon.png" alt=""><b dir="ltr">TACTI<i>CORE</i></b></a>
-<div class="links"></div><div class="nav-r"><button class="lang" type="button" onclick="var h=document.documentElement,l=h.lang==='ar'?'en':'ar';h.lang=l;h.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem('tc_lang',l)}catch(e){}"><span class="ar">English</span><span class="en">العربية</span></button></div></nav></header>
+<div class="links"></div><div class="nav-r"><select class="lang" id="langSel" aria-label="Language"><option value="ar">العربية</option><option value="en">English</option><option value="es">Español</option><option value="pt">Português</option></select></div></nav></header>
 <div class="doc">
 <div class="ar">
 <h1>الشروط وسياسة الاسترداد</h1>
@@ -38,5 +39,5 @@
 <p style="margin-top:40px"><a href="index.html">← TACTICORE</a></p>
 </div>
 <script>try{var l=localStorage.getItem('tc_lang');if(l==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr'}}catch(e){}</script>
-</body>
+<!-- Cloudflare Pages Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "9f0dc96f8edb45e1859d9f6a202943d7"}'></script><!-- Cloudflare Pages Analytics --><!-- Cloudflare Pages Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "9f0dc96f8edb45e1859d9f6a202943d7"}'></script><!-- Cloudflare Pages Analytics --></body>
 </html>

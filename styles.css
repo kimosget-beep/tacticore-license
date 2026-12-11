@@ -4,6 +4,8 @@ html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--txt);font-family:Cairo,system-ui,sans-serif;line-height:1.6;overflow-x:hidden}
 html[lang=en] body{font-family:Inter,Cairo,system-ui,sans-serif}
 html[lang=ar] .en,html[lang=en] .ar{display:none!important}
+html[lang=es] .ar,html[lang=pt] .ar{display:none!important}
+html[lang=es] body,html[lang=pt] body{font-family:Inter,Cairo,system-ui,sans-serif}
 a{color:var(--lime);text-decoration:none}a:hover{color:var(--lime2)}
 img{max-width:100%;height:auto}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
@@ -94,7 +96,7 @@ details{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 summary{cursor:pointer;font-size:18px;font-weight:800;color:#fff;list-style:none;min-height:30px}
 summary::-webkit-details-marker{display:none}
 summary::after{content:'+';float:left;color:var(--lime);font-size:22px;line-height:1}
-html[lang=en] summary::after{float:right}
+html[lang=en] summary::after,html[lang=es] summary::after,html[lang=pt] summary::after{float:right}
 details[open] summary::after{content:'–'}
 details p{margin:10px 0 0;color:var(--mut)}
 /* footer */
@@ -138,3 +140,11 @@ footer small{flex-basis:100%;color:#6b7682}
 .who{font-size:11.5px;line-height:1.6;color:var(--mut);border:1px solid #2c353f;border-radius:999px;padding:2px 9px;white-space:nowrap;font-weight:600}
 .ok{width:72px;height:72px;border-radius:50%;background:var(--lime);color:#05070a;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
 .demo{background:#2a2108;color:var(--gold);border:1px solid #5a4510;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:14px}
+
+/* language switcher (ar / en / es / pt) */
+select.lang{appearance:none;-webkit-appearance:none;background-image:none;padding-right:14px}
+select.lang option{background:#0d1217;color:#e9eef2}
+html[lang=es] .pr ul.facts li span,html[lang=pt] .pr ul.facts li span{display:none!important}
+html[lang=es] .f5-en,html[lang=pt] .f5-en{display:none!important}
+html[lang=es] .pr>div.en:nth-of-type(1),html[lang=pt] .pr>div.en:nth-of-type(1){display:none!important}
+html[lang=es] .f5-list li span,html[lang=pt] .f5-list li span{display:none!important}

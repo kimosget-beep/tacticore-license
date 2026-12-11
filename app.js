@@ -7,11 +7,13 @@
 
   // ---------- language ----------
   const q = new URLSearchParams(location.search).get('lang');
-  let lang = q === 'en' || q === 'ar' ? q : (store.get('tc_lang') || 'ar');
+  const LANGS = ['ar', 'en', 'es', 'pt'];
+  const N18 = window.TC18N;
+  let lang = LANGS.includes(q) ? q : (LANGS.includes(store.get('tc_lang')) ? store.get('tc_lang') : 'ar');
   const setLang = l => { lang = l; document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr'; store.set('tc_lang', l);
-    document.title = l === 'ar' ? 'TACTICORE — منصة تحليل كرة القدم' : 'TACTICORE — Football Analysis Platform'; renderPlans(); updateSum(); };
-  const T = (ar, en) => lang === 'ar' ? ar : en;
-  const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${en}</span>`;
+    document.title = N18 ? N18.t(l === 'ar' ? 'TACTICORE — منصة تحليل كرة القدم' : 'TACTICORE — Football Analysis Platform') : (l === 'ar' ? 'TACTICORE — منصة تحليل كرة القدم' : 'TACTICORE — Football Analysis Platform'); renderPlans(); updateSum(); if (typeof renderTools === 'function') renderTools(); if (N18) N18.apply(); };
+  const T = (ar, en, es, pt) => N18 ? N18.tt(ar, en, es, pt) : (lang === 'ar' ? ar : en);
+  const B = (ar, en) => `<span class="ar">${ar}</span><span class="en">${N18 ? N18.t(en) : en}</span>`;
 
   // ---------- prices ----------
   // Every price is shown in BOTH currencies (EGP and USD). The buyer's choice of
@@ -34,7 +36,8 @@
     ['أدوات خاصة', 'Special tools', [['الركلة الحرة 9.15', 'Free kick 9.15'], ['سرعة التسديدة', 'Shot speed'], ['عدسة التكبير', 'Magnifier']]],
     ['أدوات أساسية', 'Basics', [['التحديد', 'Select'], ['النص', 'Text'], ['الترقيم', 'Number'], ['الممحاة', 'Eraser']]],
   ];
-  $('#toolGrid').innerHTML = TOOLS.map(([ar, en, list]) => `<div class="card tl"><h3>${B(ar, en)}</h3>${list.map(([a, e]) => `<div><span>${B(a, e)}</span><span dir="ltr">${e}</span></div>`).join('')}</div>`).join('');
+  const renderTools = () => { const g = $('#toolGrid'); if (!g) return; g.innerHTML = TOOLS.map(([ar, en, list]) => `<div class="card tl"><h3>${B(ar, en)}</h3>${list.map(([a, e]) => `<div><span>${B(a, e)}</span><span dir="ltr">${N18 ? N18.t(e) : e}</span></div>`).join('')}</div>`).join(''); };
+  renderTools();
 
   // ---------- plans ----------
   const FEATS = [[0, 'الأدوات الـ 29 كاملة', 'All 29 tools'], [0, 'تحليل اللقطات', 'Clip analysis'], [0, 'اللوحة التكتيكية', 'Tactics board'], [1, 'مكتبة الملاعب', 'Stadium library'],
@@ -44,10 +47,10 @@
     $('#plans').innerHTML = C.PLANS.map(p => {
       const price = priceOf(p), old = oldOf(p);
       const disc = old > price, pct = disc ? Math.round((1 - price / old) * 100) : 0;
-      return `<div class="card plan${p.best ? ' best' : ''}">${disc ? `<span class="ribbon">${T('خصم ' + pct + '%', pct + '% OFF')}</span>` : ''}
+      return `<div class="card plan${p.best ? ' best' : ''}">${disc ? `<span class="ribbon">${T('خصم ' + pct + '%', pct + '% OFF', pct + '% DTO', pct + '% OFF')}</span>` : ''}
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="sx nm" dir="ltr">${p.name}</div><div class="note">${T(p.ar, p.en)}</div></div>${p.best ? `<span class="badge">${T('الأشمل', 'Best value')}</span>` : ''}</div>
       <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">${disc ? `<s style="font-size:15px;color:#7f8a95;text-decoration-color:#ff5a5a">${fmt(old)}</s>` : ''}<span class="pr">${fmt(price)}</span> <span class="note">${cur}</span></div>
-      ${disc ? `<div class="save">${T('وفّر ' + fmt(old - price) + ' ' + cur, 'Save ' + fmt(old - price) + ' ' + cur)}</div>` : ''}
+      ${disc ? `<div class="save">${T('وفّر ' + fmt(old - price) + ' ' + cur, 'Save ' + fmt(old - price) + ' ' + cur, 'Ahorra ' + fmt(old - price) + ' ' + cur, 'Economize ' + fmt(old - price) + ' ' + cur)}</div>` : ''}
       <div style="margin-top:8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;direction:ltr">${usdOldOf(p) > usdOf(p) ? `<s style="color:#7f8a95;font-weight:400;text-decoration-color:#ff5a5a;font-size:15px">$${fmt(usdOldOf(p))}</s>` : ''}<b style="font-size:22px;color:var(--lime)">$${fmt(usdOf(p))}</b>${usdOldOf(p) > usdOf(p) ? `<span class="off">-${pctOf(usdOldOf(p), usdOf(p))}%</span>` : ''}<span class="who">${T('خارج مصر', 'Outside Egypt')}</span></div>
       <ul>${FEATS.map(([lv, a, e]) => `<li class="${p.feat >= lv ? '' : 'no'}">${p.feat >= lv ? '✓' : '✕'} ${T(a, e)}</li>`).join('')}</ul>
       <button class="btn ${p.best ? 'btn-l' : 'btn-o'}" type="button" data-buy="${p.id}">${T('اشترِ الآن', 'Buy now')}</button></div>`;
@@ -91,8 +94,8 @@
     $$('.usdAmt').forEach(e => e.textContent = `${fmt(u || p.price)} ${USDt()}`);
     const hint = $('#payHint');
     if (hint) hint.textContent = isEG()
-      ? T(`هتدفع ${fmt(p.price)} ${EG()} — InstaPay أو فودافون كاش`, `You pay ${fmt(p.price)} ${EG()} — InstaPay or Vodafone Cash`)
-      : T(`هتدفع ${fmt(u)} ${USDt()} — بطاقة أو تحويل دولي`, `You pay ${fmt(u)} ${USDt()} — card or international transfer`);
+      ? T(`هتدفع ${fmt(p.price)} ${EG()} — InstaPay أو فودافون كاش`, `You pay ${fmt(p.price)} ${EG()} — InstaPay or Vodafone Cash`, `Vas a pagar ${fmt(p.price)} ${EG()} — InstaPay o Vodafone Cash`, `Você paga ${fmt(p.price)} ${EG()} — InstaPay ou Vodafone Cash`)
+      : T(`هتدفع ${fmt(u)} ${USDt()} — بطاقة أو تحويل دولي`, `You pay ${fmt(u)} ${USDt()} — card or international transfer`, `Vas a pagar ${fmt(u)} ${USDt()} — tarjeta o transferencia internacional`, `Você paga ${fmt(u)} ${USDt()} — cartão ou transferência internacional`);
   }
   const showStep = n => { ['#s1', '#s2', '#s3'].forEach((s, i) => $(s).hidden = i !== n); $$('.steps i').forEach((e, i) => e.classList.toggle('on', i <= n)); $('.modal').scrollIntoView({ block: 'start' }); };
   let lastFocus = null;
@@ -104,7 +107,9 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ov').classList.contains('on')) close(); });
   $('#planPick').addEventListener('change', e => { if (e.target.name === 'plan') { cur.plan = e.target.value; updateSum(); } });
   $$('input[name="where"]').forEach(r => r.addEventListener('change', () => { renderPlans(); updateSum(); }));
-  $('#langBtn').onclick = () => setLang(lang === 'ar' ? 'en' : 'ar');
+  const langSel = $('#langSel');
+  if (langSel) langSel.onchange = () => { if (N18) N18.go(langSel.value); else setLang(langSel.value); };
+  const langBtn = $('#langBtn'); if (langBtn) langBtn.onclick = () => setLang(lang === 'ar' ? 'en' : 'ar');
 
   const newNo = () => { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `TC-${String(d.getFullYear()).slice(2)}${p(d.getMonth() + 1)}${p(d.getDate())}-${Math.floor(1000 + Math.random() * 9000)}`; };
   const normPhone = s => s.replace(/[^\d+]/g, '');
@@ -115,8 +120,8 @@
     $('#e1').textContent = ''; if (!cur.no) cur.no = newNo(); $('#oid1').textContent = cur.no;
     const eg = isEG(); $('#egPay').hidden = !eg; $('#intlPay').hidden = eg;
     const p0 = plan(), due = eg ? `${fmt(p0.price)} ${EG()}` : `${fmt(usdOf(p0))} ${USDt()}`;
-    $$('.waLink').forEach(a => a.href = wa(T(`طلب رقم ${cur.no} — باقة ${p0.name} — ${due}`, `Order ${cur.no} — ${p0.name} plan — ${due}`)));
-    $$('.paidLink').forEach(a => a.href = wa(T(`تم التحويل — طلب رقم ${cur.no} — باقة ${p0.name} — المبلغ ${due}`, `Payment sent — order ${cur.no} — ${p0.name} plan — ${due}`)));
+    $$('.waLink').forEach(a => a.href = wa(T(`طلب رقم ${cur.no} — باقة ${p0.name} — ${due}`, `Order ${cur.no} — ${p0.name} plan — ${due}`, `Pedido ${cur.no} — plan ${p0.name} — ${due}`, `Pedido ${cur.no} — plano ${p0.name} — ${due}`)));
+    $$('.paidLink').forEach(a => a.href = wa(T(`تم التحويل — طلب رقم ${cur.no} — باقة ${p0.name} — المبلغ ${due}`, `Payment sent — order ${cur.no} — ${p0.name} plan — ${due}`, `Transferencia hecha — pedido ${cur.no} — plan ${p0.name} — importe ${due}`, `Transferência feita — pedido ${cur.no} — plano ${p0.name} — valor ${due}`)));
     showStep(1);
   });
   $('#back1').onclick = () => showStep(0);
@@ -146,7 +151,7 @@
         const all = JSON.parse(store.get('tc_orders') || '[]'); all.unshift({ ...row, id: cur.no, created_at: new Date().toISOString(), status: 'pending' });
         try { localStorage.setItem('tc_orders', JSON.stringify(all)); } catch (er) { row.receipt_path = null; all[0].receipt_path = null; store.set('tc_orders', JSON.stringify(all)); }
       }
-      $('#oid2').textContent = cur.no; $$('.waLink').forEach(a => a.href = wa(T(`طلب رقم ${cur.no} — باقة ${p.name} — تم رفع الإيصال`, `Order ${cur.no} — ${p.name} — receipt uploaded`)));
+      $('#oid2').textContent = cur.no; $$('.waLink').forEach(a => a.href = wa(T(`طلب رقم ${cur.no} — باقة ${p.name} — تم رفع الإيصال`, `Order ${cur.no} — ${p.name} — receipt uploaded`, `Pedido ${cur.no} — plan ${p.name} — comprobante enviado`, `Pedido ${cur.no} — plano ${p.name} — comprovante enviado`)));
       showStep(2); cur.no = ''; $('#s1').reset(); $('#s2').reset(); $('#boxInsta').hidden = false; $('#boxVf').hidden = true;
     } catch (er) { console.error(er); $('#e2').textContent = T('حصلت مشكلة في الإرسال. جرّب تاني أو تواصل معنا على واتساب.', 'Something went wrong. Please try again or contact us on WhatsApp.'); }
     btn.disabled = false;

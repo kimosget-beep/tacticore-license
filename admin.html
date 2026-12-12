@@ -77,6 +77,7 @@ body{padding-bottom:60px}
       <button type="button" data-s="orders" class="on">الطلبات</button>
       <button type="button" data-s="licenses">التراخيص</button>
       <button type="button" data-s="prices">الأسعار</button>
+      <button type="button" data-s="reports">التقارير</button>
     </div>
 
     <div id="ordersView">
@@ -139,6 +140,51 @@ body{padding-bottom:60px}
         <input id="licSearch" type="search" placeholder="بحث بالكود أو اسم العميل أو رقم الطلب" style="width:100%;margin-bottom:12px;background:#05070a;border:1px solid #2c353f;color:#fff;border-radius:10px;padding:12px 14px;font:inherit">
         <div id="licList"></div>
       </div>
+    </div>
+
+    <div id="reportsView" hidden>
+      <div class="card" style="margin-bottom:18px">
+        <h3 style="margin-bottom:12px">تقرير جديد</h3>
+        <div class="two">
+          <div class="fld"><label for="rpDate">تاريخ المباراة</label><input id="rpDate" type="date" dir="ltr"></div>
+          <div class="fld"><label for="rpPages">عدد الصفحات</label><input id="rpPages" type="number" min="1" max="400" value="19" dir="ltr"><span class="note">بيتقرا من الملف، وتقدر تعدّله</span></div>
+        </div>
+        <div class="two">
+          <div class="fld"><label for="rpCompAr">البطولة (عربي)</label><input id="rpCompAr" placeholder="الدوري المصري الممتاز"></div>
+          <div class="fld"><label for="rpCompEn">Competition (English)</label><input id="rpCompEn" dir="ltr" placeholder="Egyptian Premier League"></div>
+        </div>
+        <div class="two">
+          <div class="fld"><label for="rpHoAr">الفريق الأول (عربي)</label><input id="rpHoAr" placeholder="الأهلي"></div>
+          <div class="fld"><label for="rpHoEn">First team (English)</label><input id="rpHoEn" dir="ltr" placeholder="Al Ahly"></div>
+        </div>
+        <div class="two">
+          <div class="fld"><label for="rpAwAr">الفريق الثاني (عربي)</label><input id="rpAwAr" placeholder="غزل المحلة"></div>
+          <div class="fld"><label for="rpAwEn">Second team (English)</label><input id="rpAwEn" dir="ltr" placeholder="Ghazl El Mahalla"></div>
+        </div>
+        <div class="two">
+          <div class="fld"><label for="rpRdAr">الجولة (عربي)</label><input id="rpRdAr" placeholder="الجولة العاشرة"></div>
+          <div class="fld"><label for="rpRdEn">Round (English)</label><input id="rpRdEn" dir="ltr" placeholder="Round 10"></div>
+        </div>
+        <div class="two">
+          <div class="fld"><label for="rpVeAr">الملعب والمدينة (عربي)</label><input id="rpVeAr" placeholder="استاد غزل المحلة، المحلة الكبرى"></div>
+          <div class="fld"><label for="rpVeEn">Stadium, city (English)</label><input id="rpVeEn" dir="ltr" placeholder="Ghazl El Mahalla Stadium, El Mahalla El Kubra"></div>
+        </div>
+        <div class="two">
+          <div class="fld"><label for="rpScAr">النتيجة (عربي)</label><input id="rpScAr" placeholder="النتيجة 2 – 1 للأهلي"></div>
+          <div class="fld"><label for="rpScEn">Result (English)</label><input id="rpScEn" dir="ltr" placeholder="Result 2 – 1 to Al Ahly"></div>
+        </div>
+        <div class="fld"><label for="rpFile">ملف التقرير (PDF)</label><input id="rpFile" type="file" accept="application/pdf"></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px">
+          <button class="btn btn-l" id="rpPublish" type="button">انشر التقرير</button>
+          <span class="note" id="rpMsg"></span>
+        </div>
+        <p class="note">هيظهر أول سطر في صفحة التقارير على طول — من غير رفع جديد على Cloudflare. ملف التقرير بيتخزن في مكان خاص، والزائر بياخد رابط صالح دقيقة واحدة وقت الضغط بس.</p>
+      </div>
+      <div class="bar" style="border:0;background:none;padding:0 0 12px">
+        <b id="rpCount">0 تقرير</b><span class="sp"></span>
+        <button class="btn btn-o" id="rpRefresh" type="button" style="padding:8px 16px;font-size:14px">تحديث</button>
+      </div>
+      <div id="rpAdminList"></div>
     </div>
 
     <div id="pricesView" hidden>

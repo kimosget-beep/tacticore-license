@@ -152,6 +152,7 @@
   };
   $('#sect').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#sect button').forEach(x => x.classList.toggle('on', x === b));
     $('#ordersView').hidden = b.dataset.s !== 'orders'; $('#pricesView').hidden = b.dataset.s !== 'prices'; $('#licView').hidden = b.dataset.s !== 'licenses';
+    $('#reportsView').hidden = b.dataset.s !== 'reports'; if (b.dataset.s === 'reports') rpLoad();
     if (b.dataset.s === 'prices') loadPrices(); if (b.dataset.s === 'licenses') licOpen(); });
 
   // ---------- licenses (talks to the license server) ----------
@@ -359,6 +360,122 @@
     await update(o.id, { status: 'activated', license_code: code, admin_note: (noteEl ? noteEl.value.trim() : '') || null });
     showMade(code, { name: o.name, pkgName: PKG_AR[o.plan] || o.plan, days: o.months ? o.months * 30 : '', phone: o.phone });
   }
+
+
+  // ---------- reports archive ----------
+  // Publishing a report = upload the PDF to the private 'reports' bucket and add a
+  // row. The public page reads the rows and asks for a short-lived signed link on
+  // click, so unpublishing closes the file and not just the row.
+  const rpEl = id => document.getElementById(id);
+  const rpVal = id => (rpEl(id) ? rpEl(id).value.trim() : '');
+  const rpSlug = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+  async function rpPages(file) {
+    try {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      let txt = '';
+      for (let i = 0; i < buf.length; i += 8192) txt += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
+      const m = txt.match(/\/Type\s*\/Page[^s]/g);
+      return m ? m.length : 0;
+    } catch (e) { return 0; }
+  }
+
+  async function rpMe() {
+    try { const r = await sb.auth.getSession(); return (r && r.data && r.data.session && r.data.session.user && r.data.session.user.email) || ''; } catch (e) { return ''; }
+  }
+
+  async function rpLoad() {
+    if (!LIVE) return;
+    const box = rpEl('rpAdminList'); if (!box) return;
+    const r = await sb.from('reports').select('*').order('match_date', { ascending: false }).limit(500);
+    if (r.error) { box.innerHTML = `<p class="err">${esc(r.error.message)}</p>`; return; }
+    const rows = r.data || [];
+    rpEl('rpCount').textContent = rows.length + ' تقرير';
+    box.innerHTML = rows.length ? rows.map(x => `
+      <div class="card lic">
+        <div class="st ${x.permanent ? 'activated' : x.published ? 'paid' : 'pending'}">${x.permanent ? 'دائم' : x.published ? 'منشور' : 'مسودة'}${x.is_test ? ' · تجريبي' : ''}</div>
+        <div><b>${esc(x.home_ar)} × ${esc(x.away_ar)}</b>
+          <span class="note" style="display:block">${esc(x.match_date)} · ${esc(x.competition_ar)} · ${esc(String(x.pages))} صفحة · ${Number(x.size_bytes) < 1048576 ? Math.max(1, Math.round(Number(x.size_bytes) / 1024)) + ' كيلوبايت' : (Number(x.size_bytes) / 1048576).toFixed(1) + ' ميجا'} · ${esc(x.created_by || '')}</span></div>
+        <div class="note">${x.permanent ? 'ملف ثابت على الموقع — مبيتخبّاش' : 'ملف في التخزين الخاص'}</div>
+        <div class="acts">
+          ${x.permanent
+            ? '<span class="note">مينفعش يتخبّى أو يتمسح</span>'
+            : `<button class="btn btn-o" type="button" data-rp-toggle="${esc(x.id)}" data-pub="${x.published}">${x.published ? 'إلغاء النشر' : 'نشر'}</button>`}
+          ${x.is_test && !x.permanent ? `<button class="btn btn-o" type="button" data-rp-del="${esc(x.id)}">حذف التجريبي</button>` : ''}
+        </div>
+      </div>`).join('') : '<p class="note">مفيش تقارير لسه.</p>';
+  }
+
+  const rpFileEl = rpEl('rpFile');
+  if (rpFileEl) rpFileEl.addEventListener('change', async () => {
+    const f = rpFileEl.files && rpFileEl.files[0]; if (!f) return;
+    const n = await rpPages(f);
+    if (n) rpEl('rpPages').value = n;
+    rpEl('rpMsg').textContent = `${f.name} · ${f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + ' كيلوبايت' : (f.size / 1048576).toFixed(1) + ' ميجا'}`;
+  });
+
+  const rpBtn = rpEl('rpPublish');
+  if (rpBtn) rpBtn.onclick = async () => {
+    const msg = rpEl('rpMsg');
+    if (!LIVE) return (msg.textContent = 'مش متصل بـ Supabase');
+    const f = rpFileEl.files && rpFileEl.files[0];
+    const need = ['rpDate', 'rpCompAr', 'rpCompEn', 'rpHoAr', 'rpHoEn', 'rpAwAr', 'rpAwEn', 'rpScAr', 'rpScEn'];
+    const missing = need.filter(id => !rpVal(id));
+    if (missing.length) return (msg.textContent = 'ناقص: ' + missing.map(id => (document.querySelector(`label[for="${id}"]`) || {}).textContent || id).join('، '));
+    if (!f) return (msg.textContent = 'اختار ملف الـ PDF');
+    if (f.type && f.type !== 'application/pdf') return (msg.textContent = 'الملف لازم يكون PDF');
+    if (f.size > 26214400) return (msg.textContent = 'الملف أكبر من ٢٥ ميجا');
+
+    const path = `${rpVal('rpDate')}-${rpSlug(rpVal('rpCompEn'))}-${rpSlug(rpVal('rpHoEn'))}-${rpSlug(rpVal('rpAwEn'))}.pdf`;
+    rpBtn.disabled = true; msg.textContent = 'جاري الرفع…';
+    const up = await sb.storage.from('reports').upload(path, f, { contentType: 'application/pdf', upsert: false });
+    if (up.error) { rpBtn.disabled = false; return (msg.textContent = 'الرفع فشل: ' + up.error.message); }
+
+    const row = {
+      match_date: rpVal('rpDate'),
+      competition_ar: rpVal('rpCompAr'), competition_en: rpVal('rpCompEn'),
+      home_ar: rpVal('rpHoAr'), home_en: rpVal('rpHoEn'),
+      away_ar: rpVal('rpAwAr'), away_en: rpVal('rpAwEn'),
+      round_ar: rpVal('rpRdAr') || null, round_en: rpVal('rpRdEn') || null,
+      venue_ar: rpVal('rpVeAr') || null, venue_en: rpVal('rpVeEn') || null,
+      score_ar: rpVal('rpScAr') || null, score_en: rpVal('rpScEn') || null,
+      pages: parseInt(rpEl('rpPages').value, 10) || 1,
+      size_bytes: f.size,
+      file_path: path,
+      download_name: 'TACTICORE-' + [rpSlug(rpVal('rpHoEn')), rpSlug(rpVal('rpAwEn'))].filter(Boolean).join('-') + '-Report-' + rpVal('rpDate') + '.pdf',
+      published: true,
+      created_by: await rpMe() || 'panel'
+    };
+    const ins = await sb.from('reports').insert(row);
+    rpBtn.disabled = false;
+    if (ins.error) {
+      await sb.storage.from('reports').remove([path]);
+      return (msg.textContent = 'الحفظ فشل: ' + ins.error.message);
+    }
+    msg.textContent = '✓ اتنشر — هيظهر في صفحة التقارير على طول';
+    rpFileEl.value = '';
+    rpLoad();
+  };
+
+  document.addEventListener('click', async e => {
+    const t = e.target.closest && e.target.closest('[data-rp-toggle],[data-rp-del]');
+    if (!t) return;
+    if (t.dataset.rpToggle) {
+      const pub = t.dataset.pub !== 'true';
+      if (!pub && !confirm('إلغاء نشر التقرير؟ هيختفي من صفحة التقارير والملف هيبقى مش متاح.')) return;
+      const r = await sb.from('reports').update({ published: pub }).eq('id', t.dataset.rpToggle);
+      if (r.error) alert(r.error.message);
+      rpLoad();
+    } else if (t.dataset.rpDel) {
+      if (!confirm('حذف التقرير التجريبي؟')) return;
+      const r = await sb.from('reports').select('file_path').eq('id', t.dataset.rpDel).single();
+      const p = r.data && r.data.file_path;
+      const d = await sb.from('reports').delete().eq('id', t.dataset.rpDel);
+      if (d.error) alert(d.error.message);
+      else if (p) await sb.storage.from('reports').remove([p]);
+      rpLoad();
+    }
+  });
 
   start().catch(() => { $('#login').hidden = false; });
 })();
